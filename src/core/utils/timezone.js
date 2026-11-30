@@ -16,6 +16,15 @@ export function zoneForCountry(countryIdOrName) {
   if (str === "3" || str === "my" || str === "malaysia" || str.includes("kuala_lumpur")) {
     return "Asia/Kuala_Lumpur";
   }
+  if (str === "4" || str === "th" || str === "thailand" || str.includes("bangkok")) {
+    return "Asia/Bangkok";
+  }
+  if (str === "5" || str === "vn" || str === "vietnam" || str.includes("ho_chi_minh") || str.includes("saigon")) {
+    return "Asia/Ho_Chi_Minh";
+  }
+  if (str === "7" || str === "id" || str === "indonesia" || str.includes("jakarta")) {
+    return "Asia/Jakarta";
+  }
   return "Asia/Kolkata";
 }
 

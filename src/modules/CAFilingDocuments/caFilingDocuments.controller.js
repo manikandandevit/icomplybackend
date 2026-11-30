@@ -4,7 +4,7 @@ import { fail, success } from "../../core/utils/response.js";
 import { caFilingDocumentsRepository } from "./caFilingDocuments.repository.js";
 import { filingDocumentsStorage } from "./caFilingDocuments.storage.js";
 
-const COUNTRIES = ["SG", "MY"];
+const COUNTRIES = ["SG", "MY", "ID"];
 
 const filingFrom = (source = {}) => ({
   country: String(source.country || "").trim().toUpperCase(),

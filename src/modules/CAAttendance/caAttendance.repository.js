@@ -117,9 +117,12 @@ export const caAttendanceRepository = {
     if (scope === "self" && empId) {
       sql += " AND (a.employee_id = $2 OR NULLIF(TRIM(COALESCE(e.details->>'reportingToId', e.details->>'reporting_to_id', '')), '') = $2::text)";
       params.push(empId);
+    } else if (empId) {
+      params.push(empId);
+      sql += ` AND a.employee_id = $${params.length}`;
     } else if (scope === "department" && deptId) {
-      sql += " AND e.department_id = $2";
       params.push(deptId);
+      sql += ` AND e.department_id = $${params.length}`;
     }
 
     if (date) {

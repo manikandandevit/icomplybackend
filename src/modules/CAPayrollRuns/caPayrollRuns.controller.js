@@ -52,7 +52,10 @@ export const caPayrollRunsController = {
         throw new AppError("Missing required fields: establishmentId, month, year, payslips", 400);
       }
 
-      const runByName = runBy || req.user?.name || req.user?.email || "Company Admin";
+      // Who ran it: "Admin" for the company owner login, otherwise the employee / user's own name.
+      const runByName = req.isCompanyOwner
+        ? "Admin"
+        : req.actorName || req.user?.name || runBy || "Admin";
 
       // Upsert run (delete old if exists)
       const run = await caPayrollRunsRepository.upsertRun(
