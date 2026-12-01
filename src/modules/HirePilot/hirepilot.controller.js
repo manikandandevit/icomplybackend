@@ -1,4 +1,5 @@
 import { success } from "../../core/utils/response.js";
+import { frontendUrl as resolveFrontendUrl, isLocalUrl } from "../../core/utils/publicUrls.js";
 import { hirePilotService } from "./hirepilot.service.js";
 
 export const hirePilotController = {
@@ -96,21 +97,12 @@ export const hirePilotController = {
   postOpening: async (req, res, next) => {
     try {
       const { id } = req.params;
-      let frontendUrl = req.body?.frontendUrl;
+      const bodyUrl = typeof req.body?.frontendUrl === "string" ? req.body.frontendUrl.trim() : "";
+      const origin = String(req.get("origin") || "").trim();
+      const chosen = [bodyUrl, origin].find((u) => u.startsWith("http") && !isLocalUrl(u));
+      const targetFrontendUrl = (chosen || resolveFrontendUrl()).replace(/\/+$/, "");
 
-      if (!frontendUrl || typeof frontendUrl !== "string" || !frontendUrl.startsWith("http")) {
-        const origin = req.get("origin");
-        if (origin && origin.startsWith("http")) {
-          frontendUrl = origin;
-        } else {
-          frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
-        }
-      }
-
-      // Strip trailing slash if any
-      frontendUrl = frontendUrl.replace(/\/+$/, "");
-
-      const data = await hirePilotService.postOpening(id, frontendUrl);
+      const data = await hirePilotService.postOpening(id, targetFrontendUrl);
       return success(res, {
         message: "Opening published to channels successfully",
         data,
@@ -122,17 +114,16 @@ export const hirePilotController = {
 
   redirectToApplyPage: async (req, res) => {
     const { id } = req.params;
-    const frontendUrl = (process.env.FRONTEND_URL || "https://icomplyfront-end.vercel.app").replace(/\/+$/, "");
-    return res.redirect(`${frontendUrl}/careers/apply/${id}`);
+    return res.redirect(`${resolveFrontendUrl()}/careers/apply/${id}`);
   },
 
   linkedInCallback: async (req, res) => {
     const { code, state, error, error_description } = req.query;
-    const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+    const base = resolveFrontendUrl();
     if (error) {
-      return res.redirect(`${frontendUrl}/company-admin/pilot-setting?oauth_error=${encodeURIComponent(error_description || error)}`);
+      return res.redirect(`${base}/company-admin/pilot-setting?oauth_error=${encodeURIComponent(error_description || error)}`);
     }
-    return res.redirect(`${frontendUrl}/company-admin/pilot-setting?oauth_code=${encodeURIComponent(code || "")}&state=${encodeURIComponent(state || "")}`);
+    return res.redirect(`${base}/company-admin/pilot-setting?oauth_code=${encodeURIComponent(code || "")}&state=${encodeURIComponent(state || "")}`);
   },
 
   getPublicOpening: async (req, res, next) => {

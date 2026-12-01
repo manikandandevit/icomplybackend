@@ -1,3 +1,4 @@
+import { backendUrl } from "../../core/utils/publicUrls.js";
 import { config } from "../../config/index.js";
 import { success, fail } from "../../core/utils/response.js";
 import { caOffersService } from "./caOffers.service.js";
@@ -182,7 +183,7 @@ export const caOffersController = {
       const token = req.query.token;
       const { offer, candidate, company } = await caOffersService.candidateGetOfferDetails(token);
 
-      const backendBaseUrl = process.env.BACKEND_URL || (process.env.APP_URL ? `${process.env.APP_URL.replace(/:\d+$/, "")}:${config.port}` : `http://localhost:${config.port}`);
+      const backendBaseUrl = backendUrl();
       const acceptSubmitUrl = `${backendBaseUrl}/api/ca-offers/candidate-accept`;
       const rejectUrl = `${backendBaseUrl}/api/ca-offers/candidate-reject?token=${encodeURIComponent(token)}`;
       const pdfUrl = `${backendBaseUrl}/api/ca-offers/candidate-pdf?token=${encodeURIComponent(token)}`;
@@ -222,7 +223,7 @@ export const caOffersController = {
 
       const result = await caOffersService.candidateAcceptOffer(token, joiningDate, remarks);
 
-      const backendBaseUrl = process.env.BACKEND_URL || (process.env.APP_URL ? `${process.env.APP_URL.replace(/:\d+$/, "")}:${config.port}` : `http://localhost:${config.port}`);
+      const backendBaseUrl = backendUrl();
       const pdfUrl = `${backendBaseUrl}/api/ca-offers/candidate-pdf?token=${encodeURIComponent(token)}`;
 
       return res.send(renderCandidateOfferAcceptedSuccessPage({
@@ -241,7 +242,7 @@ export const caOffersController = {
       const token = req.query.token;
       const { offer, candidate, company } = await caOffersService.candidateGetOfferDetails(token);
 
-      const backendBaseUrl = process.env.BACKEND_URL || (process.env.APP_URL ? `${process.env.APP_URL.replace(/:\d+$/, "")}:${config.port}` : `http://localhost:${config.port}`);
+      const backendBaseUrl = backendUrl();
       const declineSubmitUrl = `${backendBaseUrl}/api/ca-offers/candidate-reject`;
       const acceptUrl = `${backendBaseUrl}/api/ca-offers/candidate-accept?token=${encodeURIComponent(token)}`;
 

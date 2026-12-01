@@ -136,6 +136,8 @@ export const mapCompany = (row) => {
     uen: row.uen || "",
     ssm: row.ssm || "",
     dbd: row.dbd || "",
-    logoUrl: row.logo_url ? `/companies/${row.id}/logo` : null,
+    logoUrl: row.logo_url
+      ? `/companies/${row.id}/logo?v=${encodeURIComponent(String(row.logo_url).split("/").pop().split(".")[0])}`
+      : null,
   };
 };

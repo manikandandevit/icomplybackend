@@ -23,7 +23,10 @@ const ensureTable = () => {
         ALTER TABLE public.ca_ai_agents ALTER COLUMN humor_level SET DEFAULT 'friendly';
         ALTER TABLE public.ca_ai_agents ADD COLUMN IF NOT EXISTS humor_chosen BOOLEAN NOT NULL DEFAULT FALSE;
         UPDATE public.ca_ai_agents SET humor_level = 'friendly', humor_chosen = TRUE WHERE humor_chosen = FALSE AND humor_level = 'funny';
-        UPDATE public.ca_ai_agents SET humor_chosen = TRUE WHERE humor_chosen = FALSE;`,
+        UPDATE public.ca_ai_agents SET humor_chosen = TRUE WHERE humor_chosen = FALSE;
+        ALTER TABLE public.ca_ai_agents ADD COLUMN IF NOT EXISTS tokens_used BIGINT NOT NULL DEFAULT 0;
+        ALTER TABLE public.ca_ai_agents ADD COLUMN IF NOT EXISTS prompt_tokens BIGINT NOT NULL DEFAULT 0;
+        ALTER TABLE public.ca_ai_agents ADD COLUMN IF NOT EXISTS completion_tokens BIGINT NOT NULL DEFAULT 0;`,
       )
       .catch((error) => {
         ready = null;
@@ -71,6 +74,9 @@ const map = (row) => ({
   isActive: Boolean(row.is_active),
   humorLevel: HUMOR_LEVELS.includes(row.humor_level) ? row.humor_level : "friendly",
   createdBy: row.created_by || "",
+  tokensUsed: Number(row.tokens_used) || 0,
+  promptTokens: Number(row.prompt_tokens) || 0,
+  completionTokens: Number(row.completion_tokens) || 0,
   createdAt: row.created_at,
 });
 
@@ -215,6 +221,20 @@ export const companyAgentsRepository = {
       [Number(companyId), Number(id), Boolean(isActive)],
     );
     return rows[0] ? map(rows[0]) : null;
+  },
+
+  async addTokens(companyId, id, { promptTokens = 0, completionTokens = 0, totalTokens = 0 } = {}) {
+    await ensureTable();
+    const total = Number(totalTokens) || Number(promptTokens) + Number(completionTokens);
+    if (total <= 0) return;
+    await db.query(
+      `UPDATE public.ca_ai_agents
+          SET tokens_used = COALESCE(tokens_used, 0) + $3,
+              prompt_tokens = COALESCE(prompt_tokens, 0) + $4,
+              completion_tokens = COALESCE(completion_tokens, 0) + $5
+        WHERE company_id = $1 AND id = $2`,
+      [Number(companyId), Number(id), total, Number(promptTokens) || 0, Number(completionTokens) || 0],
+    );
   },
 
   async remove(companyId, id) {

@@ -201,6 +201,10 @@ export const caPayrollRunsController = {
            totalGrossPay: payslips.reduce((sum, p) => sum + Number(p.grossPay || 0), 0),
            totalDeductions: payslips.reduce((sum, p) => sum + Number(p.deductions || 0), 0),
            totalNetPay: payslips.reduce((sum, p) => sum + Number(p.netPay || 0), 0),
+           // Overtime cost of the month (OT pay saved on each payslip when payroll ran)
+           totalOtCost: Math.round(payslips.reduce((sum, p) => sum + Number(p.breakdown?.otPayAmount || 0), 0) * 100) / 100,
+           totalOtHours: Math.round(payslips.reduce((sum, p) => sum + Number(p.breakdown?.otHours || 0), 0) * 100) / 100,
+           otEmployeeCount: payslips.filter((p) => Number(p.breakdown?.otPayAmount || 0) > 0).length,
            totalEPF,
            totalEPS,
            totalEmployerEPF,

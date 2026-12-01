@@ -1,7 +1,7 @@
 import { asyncHandler } from "../../core/middleware/asyncHandler.js";
 import { fail, success } from "../../core/utils/response.js";
 import { AppError } from "../../core/errors/AppError.js";
-import { askAi } from "../AiChat/aiChat.provider.js";
+import { askAi, runWithTokenTracker } from "../AiChat/aiChat.provider.js";
 import { HUMOR_LEVELS, companyAgentsRepository } from "./companyAgents.repository.js";
 import { answerCommonQuestion } from "./commonAgent.js";
 import { answerEmployeeRequest, resultReply } from "../AiChat/employeeAgent.js";
@@ -13,6 +13,7 @@ import { answerOvertimeMessage, hasOvertimeCapability, isOvertimeAction, runOver
 import { answerPayrollMessage, completePayrollRun, hasPayrollCapability, isPayrollAction, recheckPayrollRun, runPayrollAction } from "./payrollAgent.js";
 import { personalityRules, styleReply } from "./agentStyle.js";
 import { answerLeaveMessage, hasLeaveCapability, parseMessage, runLeaveAction, topicAllowed, topicLabel } from "./leaveAgent.js";
+import { getCompanyAgentsSummary } from "./companyAgents.summary.js";
 
 const LANGUAGES = { en: "English", ms: "Malay (Bahasa Melayu)", zh: "Mandarin Chinese (Simplified Chinese characters)" };
 const MAX_HISTORY = 20;
@@ -64,6 +65,23 @@ const COVERED_BY_HRMS = ["Leave", "Attendance", "Overtime"];
 
 const isId = (v) => /^\d+$/.test(String(v || ""));
 
+/** Capture token usage from all askAi() calls in one agent request and persist to the agent. */
+const trackAgentTokens = (req, agent, fn) => {
+  const usage = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
+  return runWithTokenTracker(
+    (u) => {
+      usage.promptTokens += Number(u?.promptTokens) || 0;
+      usage.completionTokens += Number(u?.completionTokens) || 0;
+      usage.totalTokens += Number(u?.totalTokens) || 0;
+    },
+    fn,
+  ).finally(() => {
+    if (usage.totalTokens > 0) {
+      void companyAgentsRepository.addTokens(req.companyId, agent.id, usage).catch(() => {});
+    }
+  });
+};
+
 /** Whose chats these are: the signed-in admin / user / employee (never shared between people). */
 const chatOwner = (req) =>
   req.caUserId ? `user:${req.caUserId}` : req.employeeId ? `emp:${req.employeeId}` : `owner:${req.companyId}`;
@@ -95,6 +113,11 @@ export const companyAgentsController = {
   list: asyncHandler(async (req, res) => {
     const agents = await companyAgentsRepository.list(req.companyId);
     return success(res, { message: "Agents loaded", data: { agents } });
+  }),
+
+  summary: asyncHandler(async (req, res) => {
+    const data = await getCompanyAgentsSummary(req.companyId);
+    return success(res, { message: "Agents summary loaded", data });
   }),
 
   create: asyncHandler(async (req, res) => {
@@ -129,6 +152,7 @@ export const companyAgentsController = {
     const agent = await companyAgentsRepository.findById(req.companyId, req.params.id);
     if (!agent) return fail(res, { status: 404, message: "Agent not found", code: "NOT_FOUND" });
     if (!agent.isActive) return fail(res, { status: 409, message: `${agent.name} is paused. Turn it on to chat.`, code: "AGENT_PAUSED" });
+    return trackAgentTokens(req, agent, async () => {
     const language = LANGUAGES[req.body?.language] ? req.body.language : "en";
     const areas = agent.capabilities
       .map((c) => (c === "HRMS" ? "HRMS (employee master: add / edit employees, bank / education / family details, documents; leave; attendance; overtime)" : c))
@@ -162,6 +186,7 @@ export const companyAgentsController = {
       reply = fallback;
     }
     return success(res, { message: "Agent greeted", data: { reply } });
+    });
   }),
 
   /** Chat with one agent (AI provider from .env: AI_BASE_URL / API_KEY / AI_MODEL / AI_PROVIDER). */
@@ -181,6 +206,7 @@ export const companyAgentsController = {
       return fail(res, { status: 400, message: "Type a message", code: "BAD_REQUEST" });
     }
     checkRateLimit(String(req.companyId));
+    return trackAgentTokens(req, agent, async () => {
     const style = { level: agent.humorLevel, history };
 
     // 1. What is the message about? Topics outside the agent's capabilities are refused here (not left to the AI).
@@ -263,6 +289,7 @@ export const companyAgentsController = {
 
     const reply = await askAi(agentPrompt(agent, LANGUAGES[language]), history, { maxTokens: 800, temperature: 0.8 });
     return success(res, { message: "Agent replied", data: { reply } });
+    });
   }),
 
   /** Runs a leave action the user approved in the chat card. */
@@ -285,6 +312,7 @@ export const companyAgentsController = {
       return fail(res, { status: 403, message: `${agent.name} doesn't have the Overtime capability.`, code: "FORBIDDEN" });
     }
     if (!attendance && !overtime && !payroll && !hasLeaveCapability(agent)) return fail(res, { status: 403, message: `${agent.name} doesn't have the Leave capability.`, code: "FORBIDDEN" });
+    return trackAgentTokens(req, agent, async () => {
     const language = LANGUAGES[req.body?.language] ? req.body.language : "en";
     const audit = (result, ok) =>
       companyAgentsRepository
@@ -313,6 +341,7 @@ export const companyAgentsController = {
       }
       throw error;
     }
+    });
   }),
 
   /**
@@ -325,6 +354,7 @@ export const companyAgentsController = {
     if (!agent) return fail(res, { status: 404, message: "Agent not found", code: "NOT_FOUND" });
     if (!agent.isActive) return fail(res, { status: 409, message: `${agent.name} is paused. Turn it on first.`, code: "AGENT_PAUSED" });
     if (!hasPayrollCapability(agent)) return fail(res, { status: 403, message: `${agent.name} doesn't have the Payroll capability.`, code: "FORBIDDEN" });
+    return trackAgentTokens(req, agent, async () => {
     const action = req.body?.payload || {};
     const language = LANGUAGES[req.body?.language] ? req.body.language : "en";
     if (req.body?.phase === "check") {
@@ -344,6 +374,7 @@ export const companyAgentsController = {
       })
       .catch((error) => console.error("[AI agent] audit log failed", error?.message || error));
     return success(res, { message: "Done", data: await styleReply({ reply }, language, { level: agent.humorLevel }) });
+    });
   }),
 
   /** An Employee Master card finished in the browser (same APIs as the Employee Master page): result line + audit. */
@@ -352,6 +383,7 @@ export const companyAgentsController = {
     const agent = await companyAgentsRepository.findById(req.companyId, req.params.id);
     if (!agent) return fail(res, { status: 404, message: "Agent not found", code: "NOT_FOUND" });
     if (!agent.capabilities.includes("HRMS")) return fail(res, { status: 403, message: `${agent.name} doesn't have the HRMS capability.`, code: "FORBIDDEN" });
+    return trackAgentTokens(req, agent, async () => {
     const language = LANGUAGES[req.body?.language] ? req.body.language : "en";
     const { kind, employeeId, detail } = req.body || {};
     const employee = employeeId ? await caEmployeesRepository.findById(employeeId, req.companyId).catch(() => null) : null;
@@ -369,6 +401,7 @@ export const companyAgentsController = {
       })
       .catch((error) => console.error("[AI agent] audit log failed", error?.message || error));
     return success(res, { message: "Done", data: await styleReply({ reply }, language, { level: agent.humorLevel }) });
+    });
   }),
 
   /* ─── Saved chats (per user, per agent) so they follow the user to any device ─── */

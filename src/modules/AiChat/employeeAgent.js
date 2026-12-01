@@ -137,7 +137,7 @@ const cleanFields = (raw) => {
     }
     if (key === "yearly_ctc") {
       const n = Number(String(v).replace(/[^\d.]/g, ""));
-      if (Number.isFinite(n) && n > 0) out[key] = n;
+      if (Number.isFinite(n) && n >= 0 && String(v).trim() !== "") out[key] = n;
       continue;
     }
     if (/_date$|^date_of_birth$/.test(key)) {

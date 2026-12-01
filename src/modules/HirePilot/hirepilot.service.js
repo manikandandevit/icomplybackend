@@ -4,6 +4,7 @@ import { config } from "../../config/index.js";
 import { s3Client } from "../../core/storage/s3.client.js";
 import { s3PublicUrl } from "../Companies/companies.storage.js";
 import { sendMail } from "../../core/mail/mailer.js";
+import { frontendUrl as resolveFrontendUrl, isLocalUrl } from "../../core/utils/publicUrls.js";
 import { hirePilotRepository } from "./hirepilot.repository.js";
 
 async function uploadAcceptedResumeToS3(resumeData, resumeName) {
@@ -324,7 +325,10 @@ export const hirePilotService = {
       throw new Error("Opening not found");
     }
 
-    const frontendUrl = customFrontendUrl || process.env.FRONTEND_URL || "http://localhost:5173";
+    const frontendUrl =
+      customFrontendUrl && !isLocalUrl(customFrontendUrl)
+        ? String(customFrontendUrl).replace(/\/+$/, "")
+        : resolveFrontendUrl();
     const applyUrl = `${frontendUrl}/careers/apply/${id}`;
 
     // 1. Generate Catchy AI Post via Gemini 3.8 WITH the direct apply link

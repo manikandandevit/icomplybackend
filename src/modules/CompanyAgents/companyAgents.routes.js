@@ -7,6 +7,7 @@ export const companyAgentsRouter = Router();
 companyAgentsRouter.use(authenticateToken, requireCompanyAdmin);
 
 companyAgentsRouter.get("/", companyAgentsController.list);
+companyAgentsRouter.get("/summary", companyAgentsController.summary);
 companyAgentsRouter.post("/", companyAgentsController.create);
 companyAgentsRouter.put("/:id", companyAgentsController.update);
 companyAgentsRouter.patch("/:id/active", companyAgentsController.setActive);

@@ -1,4 +1,20 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { AppError } from "../../core/errors/AppError.js";
+
+const tokenTracker = new AsyncLocalStorage();
+
+/** Run an async handler while capturing token usage from any nested askAi() call. */
+export const runWithTokenTracker = (onUsage, fn) => tokenTracker.run(onUsage, fn);
+
+const reportUsage = (usage) => {
+  const cb = tokenTracker.getStore();
+  if (!cb || !usage) return;
+  try {
+    cb(usage);
+  } catch {
+    /* tracking must never break AI responses */
+  }
+};
 
 /**
  * Talks to any LLM provider configured in .env:
@@ -65,6 +81,10 @@ const openAiCompatible = async ({ baseUrl, apiKey, model }, system, messages, op
       ...(opts.reasoningEffort && /gpt-oss/i.test(model) ? { reasoning_effort: opts.reasoningEffort } : {}),
     },
   );
+  const promptTokens = Number(data?.usage?.prompt_tokens) || 0;
+  const completionTokens = Number(data?.usage?.completion_tokens) || 0;
+  const totalTokens = Number(data?.usage?.total_tokens) || promptTokens + completionTokens;
+  if (totalTokens > 0) reportUsage({ promptTokens, completionTokens, totalTokens });
   return String(data?.choices?.[0]?.message?.content || "").trim();
 };
 
@@ -75,6 +95,10 @@ const anthropic = async ({ baseUrl, apiKey, model }, system, messages, opts = {}
     { "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
     { model, system, messages, max_tokens: opts.maxTokens || 1024, temperature: opts.temperature ?? 0.2 },
   );
+  const promptTokens = Number(data?.usage?.input_tokens) || 0;
+  const completionTokens = Number(data?.usage?.output_tokens) || 0;
+  const totalTokens = promptTokens + completionTokens;
+  if (totalTokens > 0) reportUsage({ promptTokens, completionTokens, totalTokens });
   return (Array.isArray(data?.content) ? data.content : [])
     .filter((part) => part?.type === "text")
     .map((part) => part.text)

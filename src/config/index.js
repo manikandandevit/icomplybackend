@@ -24,6 +24,8 @@ export const config = Object.freeze({
   clientOrigins: process.env.CLIENT_ORIGIN
     ? process.env.CLIENT_ORIGIN.split(",").map((s) => s.trim())
     : [
+        "https://ihrconnectz.com",
+        "https://www.ihrconnectz.com",
         "http://localhost:5173",
         "https://icomplyfront-end.vercel.app",
         "https://icomplyone.com",

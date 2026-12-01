@@ -5,6 +5,7 @@ import { config } from "./config/index.js";
 import { requestLogger } from "./core/middleware/requestLogger.js";
 import { errorHandler, notFoundHandler } from "./core/middleware/errorHandler.js";
 import { success } from "./core/utils/response.js";
+import { rememberPublicUrls } from "./core/utils/publicUrls.js";
 
 
 import { loginRouter } from "./modules/Login/index.js";
@@ -72,6 +73,8 @@ export const createApp = () => {
   );
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   app.use(requestLogger);
+  // Public host / web origin for links in emails (offer accept, task links …), never localhost on a live server.
+  app.use(rememberPublicUrls);
 
   app.get("/api/health", (_req, res) => {
     return success(res, {

@@ -1,3 +1,4 @@
+import { backendUrl, frontendUrl } from "../../core/utils/publicUrls.js";
 import jwt from "jsonwebtoken";
 import { config } from "../../config/index.js";
 import { db } from "../../core/db/pool.js";
@@ -436,7 +437,7 @@ export const sendWorkflowTaskAssignmentNotification = async ({
     };
 
     const meta = STAGE_META[stageKey] || STAGE_META.document_collection;
-    const clientUrl = config?.clientUrl || "http://localhost:5173";
+    const clientUrl = frontendUrl();
     const candidateLink = `${clientUrl}/companyadmin/talent-acquisition?tab=candidates&candidateId=${candidateId}`;
 
     // A. Save In-App Notification
@@ -693,7 +694,7 @@ export const sendApproverOfferReviewRequest = async ({ candidateId, companyId, o
       { expiresIn: "7d" }
     );
 
-    const backendBaseUrl = process.env.BACKEND_URL || (process.env.APP_URL ? `${process.env.APP_URL.replace(/:\d+$/, "")}:${config.port}` : `http://localhost:${config.port}`);
+    const backendBaseUrl = backendUrl();
     const approveUrl = `${backendBaseUrl}/api/ca-offers/public-approve?token=${encodeURIComponent(approveToken)}`;
     const rejectUrl = `${backendBaseUrl}/api/ca-offers/public-reject?token=${encodeURIComponent(rejectToken)}`;
     const pdfUrl = `${backendBaseUrl}/api/ca-offers/public-pdf?token=${encodeURIComponent(approveToken)}`;
@@ -894,7 +895,7 @@ export const sendCandidateOfferReleaseNotification = async ({ candidateId, compa
       { expiresIn: "30d" }
     );
 
-    const backendBaseUrl = process.env.BACKEND_URL || (process.env.APP_URL ? `${process.env.APP_URL.replace(/:\d+$/, "")}:${config.port}` : `http://localhost:${config.port}`);
+    const backendBaseUrl = backendUrl();
     const acceptUrl = `${backendBaseUrl}/api/ca-offers/candidate-accept?token=${encodeURIComponent(candidateToken)}`;
     const rejectUrl = `${backendBaseUrl}/api/ca-offers/candidate-reject?token=${encodeURIComponent(candidateToken)}`;
     const pdfUrl = `${backendBaseUrl}/api/ca-offers/candidate-pdf?token=${encodeURIComponent(candidateToken)}`;

@@ -1,3 +1,4 @@
+import { backendUrl } from "../../core/utils/publicUrls.js";
 import jwt from "jsonwebtoken";
 import { config } from "../../config/index.js";
 import { caOffersRepository } from "./caOffers.repository.js";
@@ -513,7 +514,7 @@ export const caOffersService = {
         { expiresIn: "30d" }
       );
 
-      const backendBaseUrl = process.env.BACKEND_URL || (process.env.APP_URL ? `${process.env.APP_URL.replace(/:\d+$/, "")}:${config.port}` : `http://localhost:${config.port}`);
+      const backendBaseUrl = backendUrl();
       const acceptUrl = `${backendBaseUrl}/api/ca-offers/candidate-accept?token=${encodeURIComponent(candidateToken)}`;
       const rejectUrl = `${backendBaseUrl}/api/ca-offers/candidate-reject?token=${encodeURIComponent(candidateToken)}`;
       const pdfUrl = `${backendBaseUrl}/api/ca-offers/candidate-pdf?token=${encodeURIComponent(candidateToken)}`;

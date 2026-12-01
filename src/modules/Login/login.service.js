@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { config } from "../../config/index.js";
 import { AppError } from "../../core/errors/AppError.js";
 import { sendMail } from "../../core/mail/mailer.js";
+import { frontendUrl, isLocalUrl } from "../../core/utils/publicUrls.js";
 import { FREE_TRIAL_DAYS, isCompanyExpired } from "../Companies/companies.constants.js";
 import { loginRepository } from "./login.repository.js";
 import { caUsersRepository } from "../CAUsers/caUsers.repository.js";
@@ -485,17 +486,8 @@ export const loginService = {
       { expiresIn: "1h" }
     );
 
-    let clientOrigin = origin ? String(origin).trim().replace(/\/$/, "") : "";
-    if (!clientOrigin) {
-      if (process.env.FRONTEND_URL) {
-        clientOrigin = process.env.FRONTEND_URL.trim().replace(/\/$/, "");
-      } else if (config.env === "production") {
-        const liveOrigin = (config.clientOrigins || []).find((o) => o && !o.includes("localhost"));
-        clientOrigin = liveOrigin ? liveOrigin.replace(/\/$/, "") : "https://icomplyone.com";
-      } else {
-        clientOrigin = (config.clientOrigins[0] || "http://localhost:5173").replace(/\/$/, "");
-      }
-    }
+    const rawOrigin = origin ? String(origin).trim().replace(/\/$/, "") : "";
+    const clientOrigin = rawOrigin && !isLocalUrl(rawOrigin) ? rawOrigin : frontendUrl();
 
     const resetUrl = `${clientOrigin}/reset-password?token=${encodeURIComponent(resetToken)}`;
 

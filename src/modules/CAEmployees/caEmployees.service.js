@@ -7,6 +7,7 @@ import { caPermissionsService } from "../CAPermissions/caPermissions.service.js"
 import { caEmployeesRepository } from "./caEmployees.repository.js";
 import { offloadEmployeeDocuments } from "../../core/storage/employeeDocuments.js";
 import { formatDateToIST } from "../../core/utils/date.js";
+import { sendEmployeeWelcomeMail } from "../../core/mail/welcomeMail.js";
 
 export const DEFAULT_EMPLOYEE_PASSWORD = "Employee@123";
 
@@ -221,6 +222,9 @@ export const caEmployeesService = {
         throw new AppError("Unable to create employee", 500, "EMPLOYEE_CREATE_FAILED");
       }
       await caEstablishmentsRepository.syncEmployeeCount(employee.establishmentId);
+      // Welcome mail with login details (official + personal email). Runs in the background:
+      // a mail problem never blocks creating the employee.
+      void sendEmployeeWelcomeMail({ companyId, employee, password: DEFAULT_EMPLOYEE_PASSWORD });
       return employee;
     } catch (error) {
       if (error instanceof AppError) throw error;
