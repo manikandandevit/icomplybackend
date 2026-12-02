@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { config } from "../../config/index.js";
 import { s3Client } from "../../core/storage/s3.client.js";
 import { s3PublicUrl } from "../Companies/companies.storage.js";
@@ -56,6 +56,28 @@ export const uploadEmployeePhotoToS3 = async (file, employeeId) => {
   return { key, url, version, mime };
 };
 
-/** API path of an employee photo (changes when the photo changes); null if none. */
+/** S3 key of a stored photo URL ("…/employee-photos/12-ab12cd34.jpg" → "employee-photos/12-ab12cd34.jpg"). */
+export const employeePhotoKey = (storedUrl) => {
+  const match = String(storedUrl || "").match(/employee-photos\/[^?#\s]+/);
+  return match ? decodeURIComponent(match[0]) : null;
+};
+
+/** Reads a photo from S3 (works with a private bucket). Returns { body, contentType } or null. */
+export const readEmployeePhotoFromS3 = async (storedUrl) => {
+  const key = employeePhotoKey(storedUrl);
+  if (!key || !config.s3.bucket) return null;
+  const result = await s3Client.send(new GetObjectCommand({ Bucket: config.s3.bucket, Key: key }));
+  return { body: result.Body, contentType: result.ContentType || "image/jpeg" };
+};
+
+/**
+ * Photo link used by the app (profile, navbar, lists): always the API path, which reads
+ * the image from S3 for the signed-in user. Never the raw S3 link (a private bucket blocks it).
+ * The ?v= part changes with every upload so browsers show the new photo.
+ */
 export const employeePhotoUrl = (employeeId, version, photoUrl) =>
-  photoUrl || (version ? `/ca-employees/${employeeId}/photo?v=${version}` : null);
+  version
+    ? `/ca-employees/${employeeId}/photo?v=${version}`
+    : photoUrl
+      ? `/ca-employees/${employeeId}/photo`
+      : null;

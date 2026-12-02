@@ -4,7 +4,7 @@ import { fail, success } from "../../core/utils/response.js";
 import { caEmployeesService } from "./caEmployees.service.js";
 import { validateEmployeeBody } from "./caEmployees.validator.js";
 import { caEmployeesRepository } from "./caEmployees.repository.js";
-import { preparePhoto, uploadEmployeePhotoToS3 } from "./caEmployees.photoStorage.js";
+import { preparePhoto, readEmployeePhotoFromS3, uploadEmployeePhotoToS3 } from "./caEmployees.photoStorage.js";
 
 const sendAppError = (res, error) => {
   if (error instanceof AppError) {
@@ -43,8 +43,10 @@ export const caEmployeesController = {
       } catch (err) {
         console.warn("[employeePhoto] S3 upload error, keeping DB fallback:", err.message);
       }
+      // Stored in S3; the DB keeps the bytes only when S3 isn't configured / the upload failed.
       const employee = await caEmployeesRepository.updatePhoto(req.params.id, req.companyId, {
         ...photo,
+        data: s3Result ? null : photo.data,
         url: s3Result?.url || null,
         version: s3Result?.version || photo.version,
       });
@@ -62,7 +64,19 @@ export const caEmployeesController = {
     try {
       const photo = await caEmployeesRepository.findPhoto(req.params.id, req.companyId);
       if (photo?.url) {
-        return res.redirect(302, photo.url);
+        // Read from S3 with the server's credentials (private bucket safe) and stream it.
+        try {
+          const file = await readEmployeePhotoFromS3(photo.url);
+          if (file?.body) {
+            res.setHeader("Content-Type", file.contentType);
+            res.setHeader("Cache-Control", "private, max-age=86400");
+            if (typeof file.body.pipe === "function") return file.body.pipe(res);
+            const bytes = Buffer.from(await file.body.transformToByteArray());
+            return res.end(bytes);
+          }
+        } catch (err) {
+          console.warn("[employeePhoto] S3 read failed:", err?.message);
+        }
       }
       if (!photo?.data) {
         return fail(res, { status: 404, message: "No photo", code: "PHOTO_NOT_FOUND" });

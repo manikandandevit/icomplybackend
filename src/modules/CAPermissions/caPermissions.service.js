@@ -151,8 +151,8 @@ export const caPermissionsService = {
 
     if (!perm) {
       if (navId === "religion") return true;
-      // Baseline fallback for common employee self-service tabs
-      const baselineSelfNavs = new Set(["dashboard", "profile", "attendance", "leave", "leave-apply", "revokes", "revoke-apply"]);
+      // Always open: dashboard and profile. Everything else needs a designation permission.
+      const baselineSelfNavs = new Set(["dashboard", "profile"]);
       if (baselineSelfNavs.has(navId) && action !== "edit") {
         return true;
       }
