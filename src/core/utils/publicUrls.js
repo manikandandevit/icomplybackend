@@ -3,12 +3,14 @@ import { config } from "../../config/index.js";
 /**
  * Public links used in emails (never "localhost" on a live server).
  *
- *  frontendUrl(): the web app (login, candidate / task pages).
- *    .env APP_URL / FRONTEND_URL / CLIENT_URL → the browser's Origin seen on API calls
- *    → the first non-localhost CLIENT_ORIGIN → localhost (dev only).
+ *  frontendUrl(): the web app (login, reset password, candidate / task pages) — every SMTP mail link.
+ *    .env FRONTEND_URL (then APP_URL / CLIENT_URL) always wins. A localhost value is used only
+ *    outside production. Without it: the browser's Origin seen on API calls → the first
+ *    non-localhost CLIENT_ORIGIN → https://ihrconnectz.com.
  *
  *  backendUrl(): the API host for public links (offer accept / reject / PDF).
- *    .env BACKEND_URL / API_URL → the public host seen on incoming API requests → localhost (dev only).
+ *    .env BACKEND_URL / API_URL → else FRONTEND_URL (API on the same domain under /api)
+ *    → the public host seen on incoming API requests → frontendUrl().
  *    Links add "/api/..." themselves, so BACKEND_URL must NOT end with /api.
  */
 
@@ -34,9 +36,17 @@ export const rememberPublicUrls = (req, _res, next) => {
   next();
 };
 
+/** FRONTEND_URL from .env (or APP_URL / CLIENT_URL), or "" when not usable. */
+export const envFrontendUrl = () => {
+  const fromEnv = clean(process.env.FRONTEND_URL || process.env.APP_URL || process.env.CLIENT_URL);
+  if (!fromEnv) return "";
+  if (isLocalUrl(fromEnv) && config.env === "production") return ""; // never mail localhost links from the live server
+  return fromEnv;
+};
+
 export const frontendUrl = () => {
-  const fromEnv = clean(process.env.APP_URL || process.env.FRONTEND_URL || process.env.CLIENT_URL);
-  if (fromEnv && !isLocalUrl(fromEnv)) return fromEnv;
+  const fromEnv = envFrontendUrl();
+  if (fromEnv) return fromEnv;
   if (seenOrigin) return seenOrigin;
   const origins = (config.clientOrigins || []).map(clean).filter(Boolean);
   return (
@@ -49,6 +59,9 @@ export const frontendUrl = () => {
 export const backendUrl = () => {
   const fromEnv = clean(process.env.BACKEND_URL || process.env.API_URL || process.env.PUBLIC_API_URL);
   if (fromEnv && !isLocalUrl(fromEnv)) return fromEnv;
+  // No BACKEND_URL: the API is served on the same domain under /api (nginx), so use FRONTEND_URL.
+  const front = envFrontendUrl();
+  if (front) return front;
   if (seenApiBase) return seenApiBase;
   return frontendUrl();
 };

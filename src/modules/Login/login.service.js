@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 import { config } from "../../config/index.js";
 import { AppError } from "../../core/errors/AppError.js";
 import { sendMail } from "../../core/mail/mailer.js";
-import { frontendUrl, isLocalUrl } from "../../core/utils/publicUrls.js";
+import { envFrontendUrl, frontendUrl, isLocalUrl } from "../../core/utils/publicUrls.js";
 import { FREE_TRIAL_DAYS, isCompanyExpired } from "../Companies/companies.constants.js";
 import { loginRepository } from "./login.repository.js";
 import { caUsersRepository } from "../CAUsers/caUsers.repository.js";
@@ -540,7 +540,8 @@ export const loginService = {
     );
 
     const rawOrigin = origin ? String(origin).trim().replace(/\/$/, "") : "";
-    const clientOrigin = rawOrigin && !isLocalUrl(rawOrigin) ? rawOrigin : frontendUrl();
+    // .env FRONTEND_URL first; otherwise the page the request came from; otherwise the default.
+    const clientOrigin = envFrontendUrl() || (rawOrigin && !isLocalUrl(rawOrigin) ? rawOrigin : frontendUrl());
 
     const resetUrl = `${clientOrigin}/reset-password?token=${encodeURIComponent(resetToken)}`;
 
