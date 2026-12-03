@@ -32,5 +32,12 @@ loginRouter.get("/profile", authenticateToken, loginController.profile);
 loginRouter.get("/super-admin/:id/logo", loginController.superAdminLogo);
 loginRouter.post("/profile/logo", authenticateToken, logoUpload.single("logo"), loginController.uploadSuperAdminLogo);
 loginRouter.post("/reset-password", authenticateToken, loginController.resetPassword);
+loginRouter.post("/change-password", authenticateToken, loginLimiter, loginController.changePassword);
+// Two-Factor Authentication
+loginRouter.post("/2fa/verify", loginLimiter, loginController.verifyTwoFactorLogin);
+loginRouter.get("/2fa/status", authenticateToken, loginController.twoFactorStatus);
+loginRouter.post("/2fa/setup", authenticateToken, loginController.twoFactorSetup);
+loginRouter.post("/2fa/enable", authenticateToken, loginLimiter, loginController.twoFactorEnable);
+loginRouter.post("/2fa/disable", authenticateToken, loginLimiter, loginController.twoFactorDisable);
 loginRouter.post("/forgot-password", loginLimiter, loginController.forgotPassword);
 loginRouter.post("/reset-password-with-token", loginLimiter, loginController.resetPasswordWithToken);

@@ -149,6 +149,28 @@ export const companiesController = {
     }
   }),
 
+  /** PATCH /companies/:id/extend-trial  { days }  — Super Admin only. */
+  extendTrial: asyncHandler(async (req, res) => {
+    // Company admins, CA users and employees carry a "type" in their token; Super Admin doesn't.
+    if (req.user?.type) {
+      return fail(res, { status: 403, message: "Only Super Admin can extend a trial", code: "FORBIDDEN" });
+    }
+    try {
+      const company = await companiesService.extendTrial(req.params.id, req.body?.days);
+      const message = `Trial extended till ${new Date(company.expiryDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
+      return success(res, {
+        message,
+        data: { company },
+        toast: createToast({ type: "success", message }),
+      });
+    } catch (error) {
+      if (error instanceof AppError) {
+        return fail(res, { status: error.statusCode, message: error.message, code: error.code });
+      }
+      throw error;
+    }
+  }),
+
   addUsers: asyncHandler(async (req, res) => {
     try {
       const company = await companiesService.addUsers(req.params.id, req.body?.countryUsers);

@@ -28,7 +28,7 @@ export const companiesRepository = {
         id, legal_name, trade_name, pan, gstin, countries, uen, ssm, dbd,
         street, city, state, pin, contact_name, email, mobile, logo_url,
         initials, accent, status, plan, users, establishments,
-        monthly_value, trial_days_left, created_at, trial_started_at,
+        monthly_value, trial_days_left, created_at, trial_started_at, expiry_date,
         billing_country_id, billing_currency_code, billing_currency_symbol, country_users, onboard_amount, address_country_id
       FROM public.companies
       ORDER BY id DESC
@@ -68,7 +68,7 @@ export const companiesRepository = {
         id, legal_name, trade_name, pan, gstin, countries, uen, ssm, dbd,
         street, city, state, pin, contact_name, email, mobile, logo_url,
         initials, accent, status, plan, users, establishments,
-        monthly_value, trial_days_left, created_at, trial_started_at,
+        monthly_value, trial_days_left, created_at, trial_started_at, expiry_date,
         billing_country_id, billing_currency_code, billing_currency_symbol, country_users, onboard_amount, address_country_id
       FROM public.companies
       WHERE id = $1
@@ -238,6 +238,10 @@ export const companiesRepository = {
           WHEN $2 = 'Active' THEN NOW()
           ELSE trial_started_at
         END,
+        expiry_date = CASE
+          WHEN $2 = 'Active' THEN NULL
+          ELSE expiry_date
+        END,
         trial_days_left = CASE
           WHEN $2 = 'Active' THEN (CASE WHEN plan = 'Standard' THEN 30 ELSE $3 END)
           ELSE trial_days_left
@@ -248,6 +252,24 @@ export const companiesRepository = {
       [id, next, FREE_TRIAL_DAYS]
     );
 
+    return rows[0] ? mapCompany(rows[0]) : null;
+  },
+
+  /** Free trial: expiry = now + days, company Active again. */
+  async extendTrial(id, days) {
+    await ensureTable();
+    const { rows } = await db.query(
+      `
+      UPDATE public.companies
+      SET
+        expiry_date = NOW() + make_interval(days => $2::int),
+        trial_days_left = $2::int,
+        status = 'Active'
+      WHERE id = $1
+      RETURNING *
+      `,
+      [id, days],
+    );
     return rows[0] ? mapCompany(rows[0]) : null;
   },
 

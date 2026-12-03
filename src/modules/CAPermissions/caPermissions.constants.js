@@ -38,6 +38,7 @@ export const MODULE_NAV_MAP = {
     "bank-account-type",
     "payment-method",
     "additional",
+    "additional-field",
     "permission",
     "employee-master",
     "onboarding",

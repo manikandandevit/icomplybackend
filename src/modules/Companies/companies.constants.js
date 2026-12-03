@@ -11,6 +11,7 @@ ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS onboard_amount NUMERIC(14,
 ALTER TABLE public.companies ALTER COLUMN monthly_value TYPE NUMERIC(14, 2);
 ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS address_country_id INTEGER;
 ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS trial_started_at TIMESTAMPTZ;
+ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS expiry_date TIMESTAMPTZ;
 `;
 
 export const companiesTableSql = `
@@ -64,7 +65,15 @@ export const initialsFrom = (legalName, tradeName) => {
 
 export const STANDARD_PLAN_DAYS = 30;
 
+/** Most days Super Admin can extend a free trial by, in one go. */
+export const MAX_TRIAL_EXTENSION_DAYS = 365;
+
 export const companyExpiryDate = (row) => {
+  // A free trial extended by Super Admin keeps its own expiry date.
+  if (row.plan !== "Standard" && row.expiry_date) {
+    const fixed = new Date(row.expiry_date);
+    if (!Number.isNaN(fixed.getTime())) return fixed;
+  }
   const start = row.trial_started_at || row.created_at;
   if (!start) return null;
   const startMs = new Date(start).getTime();

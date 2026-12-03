@@ -42,6 +42,7 @@ import { hirePilotRouter } from "./modules/HirePilot/index.js";
 import { caNotificationsRouter } from "./modules/CANotifications/index.js";
 import { caDashboardRouter } from "./modules/CADashboard/index.js";
 import { caFilingDocumentsRouter } from "./modules/CAFilingDocuments/index.js";
+import { caAdditionalFieldsRouter } from "./modules/CAAdditionalFields/index.js";
 import { whatsappRouter } from "./modules/WhatsApp/index.js";
 import { payrollAutopilotRouter } from "./modules/PayrollAutopilot/index.js";
 import { aiChatRouter } from "./modules/AiChat/index.js";
@@ -108,6 +109,7 @@ export const createApp = () => {
   app.use("/api/ca-notifications", caNotificationsRouter);
   app.use("/api/ca-dashboard", caDashboardRouter);
   app.use("/api/ca-filing-documents", caFilingDocumentsRouter);
+  app.use("/api/ca-additional-fields", caAdditionalFieldsRouter);
   app.use("/api/whatsapp", whatsappRouter);
   app.use("/api/payroll-autopilot", payrollAutopilotRouter);
   app.use("/api/ai-chat", aiChatRouter);

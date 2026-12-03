@@ -45,6 +45,7 @@ const mapDetails = (body = {}) => {
     uanNumber: String(src.uanNumber ?? "").trim(),
     kwspNumber: String(src.kwspNumber ?? "").trim(),
     statutoryApplicable: Boolean(src.statutoryApplicable ?? body.statutoryApplicable ?? false),
+    attendanceMode: String(src.attendanceMode ?? body.attendanceMode ?? "Regular").trim() || "Regular",
     referredById: String(src.referredById ?? "").trim(),
     referredByName: String(src.referredByName ?? "").trim(),
     educationDetails: Array.isArray(src.educationDetails)

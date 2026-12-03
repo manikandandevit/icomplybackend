@@ -413,6 +413,59 @@ export const loginService = {
     );
   },
 
+  /**
+   * Account Security → Reset Password (any signed-in user).
+   * Checks the current password, then saves the new one (bcrypt) in that user's own table.
+   */
+  async changePassword(userPayload, { currentPassword, newPassword }) {
+    const sub = String(userPayload?.sub ?? "");
+    const type = String(userPayload?.type ?? "");
+    let kind;
+    let id;
+    if (type === "employee" || sub.startsWith("employee:")) {
+      kind = "employee";
+      id = String(userPayload?.employeeId || sub.replace(/^employee:/, ""));
+    } else if (type === "ca_user" || sub.startsWith("causer:") || sub.startsWith("ca_user:")) {
+      kind = "ca_user";
+      id = String(userPayload?.caUserId || sub.replace(/^(causer:|ca_user:)/, ""));
+    } else if (type === "company" || sub.startsWith("company:")) {
+      kind = "company";
+      id = String(userPayload?.companyId || sub.replace(/^company:/, ""));
+    } else if (!type && sub) {
+      kind = "superadmin";
+      id = sub;
+    }
+    if (!kind || !id) {
+      throw new AppError("Unable to identify your account", 401, "UNAUTHORIZED");
+    }
+
+    const current = String(currentPassword ?? "");
+    const next = String(newPassword ?? "");
+    if (next.length < 6) {
+      throw new AppError("New password must be at least 6 characters", 422, "VALIDATION_ERROR");
+    }
+
+    const account = await loginRepository.findPasswordHash(kind, id);
+    if (!account) {
+      throw new AppError("Account not found", 404, "USER_NOT_FOUND");
+    }
+    const matches = account.hash ? await bcrypt.compare(current, account.hash) : false;
+    if (!matches) {
+      throw new AppError("Current password is incorrect", 422, "INVALID_CURRENT_PASSWORD");
+    }
+    if (await bcrypt.compare(next, account.hash)) {
+      throw new AppError("New password must be different from the current password", 422, "VALIDATION_ERROR");
+    }
+
+    const passwordHash = await bcrypt.hash(next, 10);
+    if (kind === "superadmin") await loginRepository.updateSuperAdminPassword(id, passwordHash);
+    else if (kind === "company") await loginRepository.updateCompanyPassword(id, passwordHash);
+    else if (kind === "ca_user") await loginRepository.updateCAUserPassword(id, passwordHash);
+    else await loginRepository.updateEmployeePassword(id, passwordHash);
+
+    return { updated: true };
+  },
+
   async requestPasswordReset({ email, origin }) {
     const targetEmail = String(email || "").trim().toLowerCase();
     if (!targetEmail) {

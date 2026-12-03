@@ -72,6 +72,10 @@ async list(companyId, actor = {}, { date = null, from = null, to = null } = {}) 
     if (!employee || employee.status === "Inactive") {
       throw new AppError("Employee not found", 404, "EMPLOYEE_NOT_FOUND");
     }
+    // Attendance Tracking Mode = Exempt: this employee doesn't punch in / out.
+    if (String(employee.details?.attendanceMode || "").toLowerCase() === "exempt") {
+      throw new AppError("Check-in is not required for this employee (attendance mode: Exempt)", 422, "ATTENDANCE_EXEMPT");
+    }
 
     const zone = await zoneForEmployee(employee.id, companyId);
     const date = (payload.date && /^\d{4}-\d{2}-\d{2}$/.test(payload.date)) ? payload.date : todayIso(zone);
