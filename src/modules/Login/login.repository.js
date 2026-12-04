@@ -10,6 +10,29 @@ const TWO_FACTOR_TABLES = {
   employee: { name: "public.ca_employees", email: "email" },
 };
 
+/**
+ * Columns that newer features read during sign-in (free-trial expiry, 2FA).
+ * Added here too, so sign-in works on any database even if the manual SQL was not run there.
+ */
+let loginColumnsReady = null;
+const ensureLoginColumns = () => {
+  if (!loginColumnsReady) {
+    const twoFactor = Object.values(TWO_FACTOR_TABLES).map(
+      ({ name }) => `
+      ALTER TABLE ${name} ADD COLUMN IF NOT EXISTS two_factor_secret TEXT;
+      ALTER TABLE ${name} ADD COLUMN IF NOT EXISTS two_factor_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE ${name} ADD COLUMN IF NOT EXISTS two_factor_enabled_at TIMESTAMPTZ;`,
+    );
+    loginColumnsReady = db
+      .query(`ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS expiry_date TIMESTAMPTZ;${twoFactor.join("")}`)
+      .catch((error) => {
+        console.error("[login] could not add sign-in columns:", error?.message || error);
+        loginColumnsReady = null;
+      });
+  }
+  return loginColumnsReady;
+};
+
 /** Employee photo version column (also created by CAEmployees). */
 const ensurePhotoColumn = () => {
   if (!photoColumnReady) {
@@ -66,6 +89,7 @@ export const loginRepository = {
   },
 
   async findCompanyByEmail(email) {
+    await ensureLoginColumns();
     const { rows } = await db.query(
       `
       SELECT
@@ -82,6 +106,7 @@ export const loginRepository = {
   },
 
   async findCompanyById(id) {
+    await ensureLoginColumns();
     const { rows } = await db.query(
       `
       SELECT
@@ -121,6 +146,7 @@ export const loginRepository = {
 
   /** 2FA state of one account. Table names come from this fixed map only. */
   async getTwoFactor(kind, id) {
+    await ensureLoginColumns();
     const table = TWO_FACTOR_TABLES[kind];
     if (!table) return null;
     const { rows } = await db.query(
@@ -132,6 +158,7 @@ export const loginRepository = {
   },
 
   async saveTwoFactor(kind, id, { secret, enabled }) {
+    await ensureLoginColumns();
     const table = TWO_FACTOR_TABLES[kind];
     if (!table) return;
     await db.query(

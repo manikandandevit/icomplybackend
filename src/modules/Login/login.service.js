@@ -136,6 +136,7 @@ export const loginService = {
       superAdmin = await loginRepository.findSuperAdminByEmail(email);
     } catch (err) {
       if (err instanceof AppError) throw err;
+      console.error("[login] lookup failed:", err?.message || err);
       throw new AppError("Unable to sign in", 500, "LOGIN_UNAVAILABLE");
     }
 
@@ -152,6 +153,7 @@ export const loginService = {
       company = await loginRepository.findCompanyByEmail(email);
     } catch (err) {
       if (err instanceof AppError) throw err;
+      console.error("[login] lookup failed:", err?.message || err);
       throw new AppError("Unable to sign in", 500, "LOGIN_UNAVAILABLE");
     }
 
@@ -179,6 +181,7 @@ export const loginService = {
       caUser = await caUsersRepository.findAuthByEmail(email);
     } catch (err) {
       if (err instanceof AppError) throw err;
+      console.error("[login] lookup failed:", err?.message || err);
       throw new AppError("Unable to sign in", 500, "LOGIN_UNAVAILABLE");
     }
 
@@ -222,6 +225,7 @@ export const loginService = {
       employee = await loginRepository.findEmployeeByEmail(email);
     } catch (err) {
       if (err instanceof AppError) throw err;
+      console.error("[login] lookup failed:", err?.message || err);
       throw new AppError("Unable to sign in", 500, "LOGIN_UNAVAILABLE");
     }
 

@@ -4,6 +4,7 @@ import { createToast } from "../../core/toast/index.js";
 import { fail, success } from "../../core/utils/response.js";
 import { loginService } from "./login.service.js";
 import { twoFactorService } from "./login.twoFactor.js";
+import { auditAuthEvent } from "../../core/audit/auditLog.js";
 import { loginRepository } from "./login.repository.js";
 import { getSuperAdminLogo, superAdminImageUrl, uploadSuperAdminLogo } from "./login.storage.js";
 
@@ -21,6 +22,7 @@ export const loginController = {
       return success(res, { message: "Enter the code from your authenticator app", data: payload });
     }
     const message = "Signed in successfully";
+    void auditAuthEvent(req, payload?.token, "login", payload?.user?.name);
 
     return success(res, {
       message,
@@ -89,6 +91,7 @@ export const loginController = {
     try {
       const payload = await twoFactorService.verifyLogin({ challengeToken: req.body?.challengeToken, code: req.body?.code });
       const message = "Signed in successfully";
+      void auditAuthEvent(req, payload?.token, "login", payload?.user?.name);
       return success(res, { message, data: payload, toast: createToast({ type: "success", message }) });
     } catch (error) {
       if (error instanceof AppError) return fail(res, { status: error.statusCode, message: error.message, code: error.code });

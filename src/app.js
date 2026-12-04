@@ -43,6 +43,8 @@ import { caNotificationsRouter } from "./modules/CANotifications/index.js";
 import { caDashboardRouter } from "./modules/CADashboard/index.js";
 import { caFilingDocumentsRouter } from "./modules/CAFilingDocuments/index.js";
 import { caAdditionalFieldsRouter } from "./modules/CAAdditionalFields/index.js";
+import { caAuditLogsRouter } from "./modules/CAAuditLogs/index.js";
+import { auditTrail } from "./core/audit/auditLog.js";
 import { whatsappRouter } from "./modules/WhatsApp/index.js";
 import { payrollAutopilotRouter } from "./modules/PayrollAutopilot/index.js";
 import { aiChatRouter } from "./modules/AiChat/index.js";
@@ -76,6 +78,8 @@ export const createApp = () => {
   app.use(requestLogger);
   // Public host / web origin for links in emails (offer accept, task links …), never localhost on a live server.
   app.use(rememberPublicUrls);
+  // Audit Log: records successful create / update / delete calls of company users (after the response).
+  app.use(auditTrail);
 
   app.get("/api/health", (_req, res) => {
     return success(res, {
@@ -110,6 +114,7 @@ export const createApp = () => {
   app.use("/api/ca-dashboard", caDashboardRouter);
   app.use("/api/ca-filing-documents", caFilingDocumentsRouter);
   app.use("/api/ca-additional-fields", caAdditionalFieldsRouter);
+  app.use("/api/ca-audit-logs", caAuditLogsRouter);
   app.use("/api/whatsapp", whatsappRouter);
   app.use("/api/payroll-autopilot", payrollAutopilotRouter);
   app.use("/api/ai-chat", aiChatRouter);

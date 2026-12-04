@@ -4,6 +4,51 @@ import { mapField } from "./caAdditionalFields.constants.js";
 const FIELD_COLUMNS = `id, company_id, establishment_id, label, help_text, field_type, options,
   is_required, sort_order, status, created_at, updated_at`;
 
+/** Tables are created on first use, so every database has them. */
+let tablesReady = null;
+const ensureTables = () => {
+  if (!tablesReady) {
+    tablesReady = db
+      .query(`
+        CREATE TABLE IF NOT EXISTS public.ca_additional_fields (
+          id               SERIAL PRIMARY KEY,
+          company_id       INTEGER NOT NULL,
+          establishment_id INTEGER,
+          label            TEXT NOT NULL,
+          help_text        TEXT,
+          field_type       TEXT NOT NULL CHECK (field_type IN
+                             ('text','textarea','number','date','yes_no','checkbox','single_choice','multi_choice')),
+          options          JSONB NOT NULL DEFAULT '[]'::jsonb,
+          is_required      BOOLEAN NOT NULL DEFAULT FALSE,
+          sort_order       INTEGER NOT NULL DEFAULT 0,
+          status           TEXT NOT NULL DEFAULT 'Active' CHECK (status IN ('Active','Inactive')),
+          created_by       TEXT,
+          created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE INDEX IF NOT EXISTS idx_ca_additional_fields_company_est
+          ON public.ca_additional_fields (company_id, establishment_id, status);
+        CREATE TABLE IF NOT EXISTS public.ca_additional_field_answers (
+          id          SERIAL PRIMARY KEY,
+          field_id    INTEGER NOT NULL REFERENCES public.ca_additional_fields(id) ON DELETE CASCADE,
+          employee_id INTEGER NOT NULL,
+          company_id  INTEGER NOT NULL,
+          value       JSONB,
+          created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          UNIQUE (field_id, employee_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_ca_additional_answers_employee
+          ON public.ca_additional_field_answers (employee_id);
+      `)
+      .catch((error) => {
+        tablesReady = null;
+        throw error;
+      });
+  }
+  return tablesReady;
+};
+
 export const parseRowId = (id) => {
   const n = Number.parseInt(String(id ?? ""), 10);
   return Number.isInteger(n) && n > 0 ? n : null;
@@ -12,6 +57,7 @@ export const parseRowId = (id) => {
 export const caAdditionalFieldsRepository = {
   /** Admin list. establishmentId: undefined = all rows, "all" = company-wide rows only, id = that establishment. */
   async list(companyId, { establishmentId } = {}) {
+    await ensureTables();
     const params = [companyId];
     let where = "f.company_id = $1";
     if (establishmentId === "all") {
@@ -33,6 +79,7 @@ export const caAdditionalFieldsRepository = {
 
   /** Field count per establishment (null key = company-wide). */
   async countsByEstablishment(companyId) {
+    await ensureTables();
     const { rows } = await db.query(
       `SELECT establishment_id, COUNT(*)::int AS total
        FROM public.ca_additional_fields WHERE company_id = $1 GROUP BY establishment_id`,
@@ -42,6 +89,7 @@ export const caAdditionalFieldsRepository = {
   },
 
   async findById(id, companyId) {
+    await ensureTables();
     const { rows } = await db.query(
       `SELECT ${FIELD_COLUMNS} FROM public.ca_additional_fields WHERE id = $1 AND company_id = $2 LIMIT 1`,
       [parseRowId(id), companyId],
@@ -50,6 +98,7 @@ export const caAdditionalFieldsRepository = {
   },
 
   async create(companyId, value, actorName) {
+    await ensureTables();
     const { rows } = await db.query(
       `INSERT INTO public.ca_additional_fields
          (company_id, establishment_id, label, help_text, field_type, options, is_required, sort_order, status, created_by)
@@ -72,6 +121,7 @@ export const caAdditionalFieldsRepository = {
   },
 
   async update(id, companyId, value) {
+    await ensureTables();
     const { rows } = await db.query(
       `UPDATE public.ca_additional_fields
        SET establishment_id = $3, label = $4, help_text = $5, field_type = $6, options = $7::jsonb,
@@ -95,6 +145,7 @@ export const caAdditionalFieldsRepository = {
   },
 
   async setStatus(id, companyId, status) {
+    await ensureTables();
     const { rows } = await db.query(
       `UPDATE public.ca_additional_fields SET status = $3, updated_at = NOW()
        WHERE id = $1 AND company_id = $2 RETURNING ${FIELD_COLUMNS}`,
@@ -105,6 +156,7 @@ export const caAdditionalFieldsRepository = {
 
   /** Deleting a field also deletes its answers (ON DELETE CASCADE). */
   async remove(id, companyId) {
+    await ensureTables();
     const { rowCount } = await db.query(
       `DELETE FROM public.ca_additional_fields WHERE id = $1 AND company_id = $2`,
       [parseRowId(id), companyId],
@@ -114,6 +166,7 @@ export const caAdditionalFieldsRepository = {
 
   /** The employee's establishment, only if the employee belongs to this company. */
   async employeeScope(employeeId, companyId) {
+    await ensureTables();
     const { rows } = await db.query(
       `SELECT id, establishment_id FROM public.ca_employees WHERE id = $1 AND created_by_company_id = $2 LIMIT 1`,
       [parseRowId(employeeId), companyId],
@@ -123,6 +176,7 @@ export const caAdditionalFieldsRepository = {
 
   /** Active fields an employee should answer: company-wide + their establishment. */
   async listForEmployee(companyId, establishmentId) {
+    await ensureTables();
     const { rows } = await db.query(
       `SELECT ${FIELD_COLUMNS} FROM public.ca_additional_fields
        WHERE company_id = $1 AND status = 'Active'
@@ -134,6 +188,7 @@ export const caAdditionalFieldsRepository = {
   },
 
   async answersForEmployee(employeeId) {
+    await ensureTables();
     const { rows } = await db.query(
       `SELECT field_id, value, updated_at FROM public.ca_additional_field_answers WHERE employee_id = $1`,
       [parseRowId(employeeId)],
@@ -143,6 +198,7 @@ export const caAdditionalFieldsRepository = {
 
   /** Save all answers in one transaction. value null = remove the answer. */
   async saveAnswers(companyId, employeeId, answers) {
+    await ensureTables();
     const client = await db.connect();
     try {
       await client.query("BEGIN");
@@ -173,6 +229,7 @@ export const caAdditionalFieldsRepository = {
 
   /** Admin: who answered what for one field. */
   async responses(fieldId, companyId) {
+    await ensureTables();
     const { rows } = await db.query(
       `SELECT a.value, a.updated_at, e.id AS employee_id, e.name, e.employee_code, e.establishment_name
        FROM public.ca_additional_field_answers a
