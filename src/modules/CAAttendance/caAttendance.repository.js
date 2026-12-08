@@ -55,6 +55,30 @@ const parseRowId = (id) => {
 export const caAttendanceRepository = {
   /** Shift timings of one employee (employee details first, then the shift master).
    *  No default: null times mean "no shift assigned". */
+  /** True when the employee has an approved leave (full or half day) on this date. */
+  async hasApprovedLeaveOn(companyId, employeeId, date) {
+    const cid = parseRowId(companyId);
+    const eid = parseRowId(employeeId);
+    if (!cid || !eid || !/^\d{4}-\d{2}-\d{2}$/.test(String(date || ""))) return false;
+    try {
+      const { rows } = await db.query(
+        `SELECT 1 FROM public.ca_leave_requests
+         WHERE created_by_company_id = $1 AND employee_id = $2 AND status = 'Approved'
+           AND (
+             (jsonb_typeof(leave_dates) = 'array' AND jsonb_array_length(leave_dates) > 0
+               AND EXISTS (SELECT 1 FROM jsonb_array_elements(leave_dates) x WHERE x->>'date' = $3))
+             OR ((leave_dates IS NULL OR jsonb_typeof(leave_dates) <> 'array' OR jsonb_array_length(leave_dates) = 0)
+               AND $3::date BETWEEN start_date AND end_date)
+           )
+         LIMIT 1`,
+        [cid, eid, date]
+      );
+      return rows.length > 0;
+    } catch {
+      return false;
+    }
+  },
+
   async shiftForEmployee(companyId, employeeId) {
     await ensureTable();
     const cid = parseRowId(companyId);

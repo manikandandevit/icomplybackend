@@ -6,36 +6,6 @@ import { db } from "../../core/db/pool.js";
 import { caFcmService } from "../CANotifications/caFcm.service.js";
 
 export const caPayrollRunsController = {
-  async getPreChecks(req, res, next) {
-    try {
-      const { establishmentId, month, year } = req.query;
-      const data = await caPayrollRunsService.getPreChecks(req.companyId, establishmentId, month, year);
-      return success(res, { data, message: "Pre-checks fetched successfully" });
-    } catch (err) {
-      next(err);
-    }
-  },
-
-  async getPreview(req, res, next) {
-    try {
-      const { establishmentId, month, year } = req.query;
-      const data = await caPayrollRunsService.getPreview(req.companyId, establishmentId, month, year);
-      return success(res, { data, message: "Preview calculated successfully" });
-    } catch (err) {
-      next(err);
-    }
-  },
-
-  async runPayroll(req, res, next) {
-    try {
-      const payload = req.body;
-      const data = await caPayrollRunsService.runPayroll(req.companyId, payload);
-      return success(res, { data, message: "Payroll processed successfully" }, 201);
-    } catch (err) {
-      next(err);
-    }
-  },
-
   // NEW: Save payroll results from frontend calculation
   async saveRun(req, res, next) {
     try {
@@ -45,11 +15,26 @@ export const caPayrollRunsController = {
         month,
         year,
         runBy,
+        payFrequency,
+        periodStart,
+        periodEnd,
+        periodLabel,
         payslips // array of { employeeId, employeeName, employeeCode, grossPay, netPay, deductions, ctc, breakdown }
       } = req.body;
 
       if (!establishmentId || !month || !year || !Array.isArray(payslips)) {
         throw new AppError("Missing required fields: establishmentId, month, year, payslips", 400);
+      }
+
+      const isoDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : null);
+      const period = {
+        payFrequency: payFrequency === "Bi-Weekly" ? "Bi-Weekly" : "Monthly",
+        periodStart: isoDay(periodStart),
+        periodEnd: isoDay(periodEnd),
+        periodLabel: String(periodLabel || "").trim().slice(0, 60),
+      };
+      if (period.payFrequency === "Bi-Weekly" && (!period.periodStart || !period.periodEnd)) {
+        throw new AppError("Bi-Weekly payroll needs the pay period start and end date", 400);
       }
 
       // Who ran it: "Admin" for the company owner login, otherwise the employee / user's own name.
@@ -59,7 +44,7 @@ export const caPayrollRunsController = {
 
       // Upsert run (delete old if exists)
       const run = await caPayrollRunsRepository.upsertRun(
-        req.companyId, establishmentId, establishmentName || "", month, year, runByName
+        req.companyId, establishmentId, establishmentName || "", month, year, runByName, period
       );
 
       // Insert all payslips
@@ -93,8 +78,12 @@ export const caPayrollRunsController = {
 
   async getRunHistory(req, res, next) {
     try {
-      const { establishmentId, month, year } = req.query;
-      const data = await caPayrollRunsRepository.getRun(req.companyId, establishmentId, month, year);
+      const { establishmentId, month, year, payFrequency, periodStart } = req.query;
+      const data = await caPayrollRunsRepository.getRun(
+        req.companyId, establishmentId, month, year,
+        payFrequency === "Bi-Weekly" ? "Bi-Weekly" : "Monthly",
+        payFrequency === "Bi-Weekly" && /^\d{4}-\d{2}-\d{2}$/.test(String(periodStart || "")) ? periodStart : null
+      );
       if (!data) return success(res, { data: null, message: "No history found" });
 
       const payslips = await caPayrollRunsRepository.getPayslipsByRun(req.companyId, data.id);
@@ -162,19 +151,33 @@ export const caPayrollRunsController = {
            totalEPFWages += epfWages;
 
            // Recalculate ESI using ESI rules (same logic as ESIC statement tab on frontend)
+           // For Bi-Weekly runs, p.grossPay is only one pay period's share, so read stored ESI instead of matching monthly limits on half-month gross.
            let empESI = 0;
            let emrESI = 0;
-           const baseWage = p.grossPay || 0;
-           if (esiRules.length > 0) {
-             const rule = esiRules.find(r => baseWage >= Number(r.minAmount || 0) && (r.maxAmount === null || r.maxAmount === undefined || baseWage <= Number(r.maxAmount)));
-             if (rule) {
-               empESI = Math.ceil((baseWage * Number(rule.employeePercentage || 0)) / 100);
-               emrESI = Math.ceil((baseWage * Number(rule.employerPercentage || 0)) / 100);
+           const storedEsi = Object.values(p.breakdown?.deductions || {}).find(
+             (d) => d && (d.hasEmployerEsi || /\besi\b/i.test(String(d.formulaNote || "")))
+           );
+           if (run.payFrequency === "Bi-Weekly") {
+             if (storedEsi) {
+               empESI = Math.round(Number(storedEsi.employeeShare ?? storedEsi.amount ?? 0));
+               emrESI = Math.round(Number(storedEsi.employerShare ?? 0));
+             } else if (statutory["ESI"] > 0) {
+               empESI = Math.round(statutory["ESI"]);
+               emrESI = Math.round(empESI * (3.25 / 0.75));
              }
-           } else if (statutory["ESI"] > 0) {
-             // Fallback: use stored ESI and derive employer from ratio
-             empESI = Math.round(statutory["ESI"]);
-             emrESI = Math.round(empESI * (3.25 / 0.75));
+           } else {
+             const baseWage = p.grossPay || 0;
+             if (esiRules.length > 0) {
+               const rule = esiRules.find(r => baseWage >= Number(r.minAmount || 0) && (r.maxAmount === null || r.maxAmount === undefined || baseWage <= Number(r.maxAmount)));
+               if (rule) {
+                 empESI = Math.ceil((baseWage * Number(rule.employeePercentage || 0)) / 100);
+                 emrESI = Math.ceil((baseWage * Number(rule.employerPercentage || 0)) / 100);
+               }
+             } else if (statutory["ESI"] > 0) {
+               // Fallback: use stored ESI and derive employer from ratio
+               empESI = Math.round(statutory["ESI"]);
+               emrESI = Math.round(empESI * (3.25 / 0.75));
+             }
            }
            totalEmployeeESI += empESI;
            totalEmployerESI += emrESI;

@@ -2,7 +2,7 @@ import nodemailer from "nodemailer";
 import { config } from "../../config/index.js";
 import { db } from "../../core/db/pool.js";
 import { MONTHS, martComponents, martRows, periodOf, syncPayrollMart } from "./payrollMart.js";
-import { payrollAutopilotRepository } from "../PayrollAutopilot/payrollAutopilot.repository.js";
+import { pendingDetails } from "../CAPayrollRuns/payrollPending.js";
 
 /**
  * Payroll agent actions:
@@ -100,7 +100,7 @@ export const prepareRun = async (companyId, est, period, emails = []) => {
   }
   steps.push(`✅ ${employees} active employee${employees === 1 ? "" : "s"}`);
 
-  const groups = await payrollAutopilotRepository.pendingDetails(companyId, est.id, month, year).catch(() => []);
+  const groups = await pendingDetails(companyId, est.id, month, year).catch(() => []);
   const pending = groups.filter((g) => g.items.length);
   if (pending.length) {
     const lines = pending.map((g) => {
@@ -113,7 +113,7 @@ export const prepareRun = async (companyId, est, period, emails = []) => {
         ...steps,
         `❌ Stopped: ${label} payroll can't run until these are approved or rejected:`,
         ...lines,
-        "Clear them (or use Intimate in Payroll Autopilot to remind managers), then ask me again.",
+        "Ask their managers to approve or reject them, then ask me again.",
       ].join("\n"),
     };
   }

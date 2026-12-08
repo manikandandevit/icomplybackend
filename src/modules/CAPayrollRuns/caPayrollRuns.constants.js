@@ -10,7 +10,38 @@ export const caPayrollRunsTableSql = `
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
   );
+
+  -- Pay frequency + pay period (old rows stay Monthly, whole month).
+  ALTER TABLE public.ca_payroll_runs ADD COLUMN IF NOT EXISTS pay_frequency TEXT NOT NULL DEFAULT 'Monthly';
+  ALTER TABLE public.ca_payroll_runs ADD COLUMN IF NOT EXISTS period_start DATE;
+  ALTER TABLE public.ca_payroll_runs ADD COLUMN IF NOT EXISTS period_end DATE;
+  ALTER TABLE public.ca_payroll_runs ADD COLUMN IF NOT EXISTS period_label TEXT;
 `;
+
+/** "2026-12-01" from a DATE column (pg Date) or string. */
+export const isoDate = (v) => {
+  if (!v) return null;
+  if (v instanceof Date) {
+    return `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, "0")}-${String(v.getDate()).padStart(2, "0")}`;
+  }
+  return String(v).slice(0, 10);
+};
+
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2026-12-01" → "01 Dec". */
+const shortDay = (iso) => {
+  const [, m, d] = String(iso || "").split("-").map(Number);
+  return m && d ? `${String(d).padStart(2, "0")} ${SHORT_MONTHS[m - 1]}` : "";
+};
+
+/**
+ * "December 2026", or for a Bi-Weekly run "December 2026 · Period 1 (01 Dec – 14 Dec)".
+ */
+export const runPeriodTitle = (month, year, payFrequency, periodLabel, periodStart, periodEnd) => {
+  if (payFrequency !== "Bi-Weekly") return `${month} ${year}`;
+  const range = periodStart && periodEnd ? ` (${shortDay(periodStart)} – ${shortDay(periodEnd)})` : "";
+  return `${month} ${year}${periodLabel ? ` · ${periodLabel}` : ""}${range}`;
+};
 
 export const caPayslipsTableSql = `
   CREATE TABLE IF NOT EXISTS public.ca_payslips (
@@ -47,6 +78,10 @@ export const mapPayrollRun = (row) => ({
   ptChallanUrl: row.pt_challan_url || null,
   lwfChallanUrl: row.lwf_challan_url || null,
   runBy: row.run_by || "Company Admin",
+  payFrequency: row.pay_frequency || "Monthly",
+  periodStart: isoDate(row.period_start),
+  periodEnd: isoDate(row.period_end),
+  periodLabel: row.period_label || "",
   createdAt: row.created_at,
 });
 

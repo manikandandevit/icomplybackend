@@ -44,9 +44,9 @@ import { caDashboardRouter } from "./modules/CADashboard/index.js";
 import { caFilingDocumentsRouter } from "./modules/CAFilingDocuments/index.js";
 import { caAdditionalFieldsRouter } from "./modules/CAAdditionalFields/index.js";
 import { caAuditLogsRouter } from "./modules/CAAuditLogs/index.js";
+import { caPayrollSettingsRouter } from "./modules/CAPayrollSettings/index.js";
+import { caLeaveEntitlementsRouter } from "./modules/CALeaveEntitlements/index.js";
 import { auditTrail } from "./core/audit/auditLog.js";
-import { whatsappRouter } from "./modules/WhatsApp/index.js";
-import { payrollAutopilotRouter } from "./modules/PayrollAutopilot/index.js";
 import { aiChatRouter } from "./modules/AiChat/index.js";
 import { companyAgentsRouter } from "./modules/CompanyAgents/index.js";
 
@@ -68,10 +68,6 @@ export const createApp = () => {
   app.use(
     express.json({
       limit: "50mb",
-      // Keep the raw body so the WhatsApp webhook can verify Meta's signature.
-      verify: (req, _res, buf) => {
-        if (req.originalUrl?.startsWith("/api/whatsapp")) req.rawBody = buf;
-      },
     })
   );
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
@@ -115,8 +111,8 @@ export const createApp = () => {
   app.use("/api/ca-filing-documents", caFilingDocumentsRouter);
   app.use("/api/ca-additional-fields", caAdditionalFieldsRouter);
   app.use("/api/ca-audit-logs", caAuditLogsRouter);
-  app.use("/api/whatsapp", whatsappRouter);
-  app.use("/api/payroll-autopilot", payrollAutopilotRouter);
+  app.use("/api/ca-payroll-settings", caPayrollSettingsRouter);
+  app.use("/api/ca-leave-entitlements", caLeaveEntitlementsRouter);
   app.use("/api/ai-chat", aiChatRouter);
   app.use("/api/company-agents", companyAgentsRouter);
   app.use("/api/ca-onboarding", caOnboardingRouter);

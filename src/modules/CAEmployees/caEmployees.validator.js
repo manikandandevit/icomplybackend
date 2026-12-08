@@ -44,6 +44,27 @@ const mapDetails = (body = {}) => {
     singpass: String(src.singpass ?? "").trim(),
     uanNumber: String(src.uanNumber ?? "").trim(),
     kwspNumber: String(src.kwspNumber ?? "").trim(),
+    // Pay Frequency: Monthly (default) or Bi-Weekly.
+    payFrequency: String(src.payFrequency ?? body.payFrequency ?? "").trim() === "Bi-Weekly" ? "Bi-Weekly" : "Monthly",
+    leaveEntitlement: (() => {
+      const v = String(src.leaveEntitlement ?? body.leaveEntitlement ?? "").trim();
+      return v === "Common" ? "Common" : v === "Level" || v === "Level Based" ? "Level" : "";
+    })(),
+    leaveLevel: String(src.leaveLevel ?? body.leaveLevel ?? "").trim().slice(0, 120),
+    // Admin's per-employee leave days: { "<leaveTypeId>": days } (0–366).
+    leaveDaysOverride: (() => {
+      const raw = src.leaveDaysOverride ?? body.leaveDaysOverride;
+      const out = {};
+      if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+        for (const [id, days] of Object.entries(raw)) {
+          const n = Number(days);
+          if (/^\d+$/.test(String(id)) && days !== "" && days != null && Number.isFinite(n) && n >= 0 && n <= 366) {
+            out[id] = Math.round(n * 2) / 2;
+          }
+        }
+      }
+      return out;
+    })(),
     statutoryApplicable: Boolean(src.statutoryApplicable ?? body.statutoryApplicable ?? false),
     attendanceMode: String(src.attendanceMode ?? body.attendanceMode ?? "Regular").trim() || "Regular",
     referredById: String(src.referredById ?? "").trim(),

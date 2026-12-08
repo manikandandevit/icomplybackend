@@ -35,7 +35,6 @@ const MODULES = {
   "ca-companies": "Company",
   "ca-ecr-slabs": "ECR Slab",
   "company-agents": "AI Agent",
-  "payroll-autopilot": "Payroll Autopilot",
   "hirepilot": "HirePilot",
   "login": "Account Security",
 };
@@ -45,7 +44,6 @@ const SKIP = [
   /^\/api\/login\/?$/,
   /^\/api\/login\/(2fa\/verify|2fa\/setup|forgot|reset|request-password)/,
   /^\/api\/signout/,
-  /^\/api\/whatsapp/,
   /^\/api\/ai-chat/,
   /^\/api\/ca-notifications/,
   /^\/api\/ca-audit-logs/,

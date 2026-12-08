@@ -1,7 +1,7 @@
 import { db } from "../../core/db/pool.js";
 import { askAi } from "./aiChat.provider.js";
 import { MONTHS, lastRunBefore, martComponents, martRows, runLog, syncPayrollMart, ymd } from "./payrollMart.js";
-import { payrollAutopilotRepository } from "../PayrollAutopilot/payrollAutopilot.repository.js";
+import { pendingDetails } from "../CAPayrollRuns/payrollPending.js";
 import { caEstablishmentsRepository } from "../CAEstablishments/caEstablishments.repository.js";
 import { currencyForCountryName } from "../Pricing/pricing.constants.js";
 import { prepareRun } from "./payrollAgent.js";
@@ -265,8 +265,7 @@ const sumRows = (rows) =>
 
 const pendingSummary = async (companyId, establishmentId, period, t) => {
   const [y, m] = period.split("-").map(Number);
-  const groups = await payrollAutopilotRepository
-    .pendingDetails(companyId, establishmentId, MONTHS[m - 1], String(y))
+  const groups = await pendingDetails(companyId, establishmentId, MONTHS[m - 1], String(y))
     .catch(() => []);
   const parts = groups.filter((g) => g.items.length).map((g) => `${t.pendingNames[g.type] || g.type} (${g.items.length})`);
   return parts.length ? t.blocking(parts.join(", ")) : "";

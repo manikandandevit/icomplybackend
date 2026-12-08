@@ -282,6 +282,10 @@ export const caEmployeesService = {
         referralCompany: existingDetails.referralCompany || null,
         referralDesignation: existingDetails.referralDesignation || null,
         referralDetails: existingDetails.referralDetails || null,
+        // Leave Management is set by the admin only; employees just view it.
+        leaveEntitlement: existingDetails.leaveEntitlement || "",
+        leaveLevel: existingDetails.leaveLevel || "",
+        leaveDaysOverride: existingDetails.leaveDaysOverride || {},
       };
     }
 

@@ -11,6 +11,33 @@ import { todayIn, zonedDateTimeToUtc, zoneForEmployee, zoneForEstablishment } fr
 
 const todayIso = (zone = "Asia/Kolkata") => todayIn(zone);
 
+/** "09:30" / "09:30:00" → minutes from midnight. */
+const clockToMinutes = (value) => {
+  const m = String(value || "").trim().match(/^(\d{1,2}):(\d{2})/);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+
+/**
+ * Day status from the hours worked against the shift (on check-out):
+ * more than half the shift → Present; 2 hrs up to half → HDA (half day absent);
+ * under 2 hrs → Absent. An approved leave (full / half day) that day keeps it Present,
+ * so the leave is not cut twice. No check-out or no shift → Present.
+ */
+const MIN_HALF_DAY_MINUTES = 120;
+const dayStatusFor = async (companyId, employeeId, date, checkIn, checkOut) => {
+  if (!checkIn || !checkOut) return "Present";
+  const shift = await caAttendanceRepository.shiftForEmployee(companyId, employeeId);
+  const start = clockToMinutes(shift?.shift_start_time);
+  let end = clockToMinutes(shift?.shift_end_time);
+  if (start == null || end == null) return "Present";
+  if (end <= start) end += 24 * 60;
+  const shiftMinutes = end - start;
+  const worked = (new Date(checkOut).getTime() - new Date(checkIn).getTime()) / 60000;
+  if (!shiftMinutes || !Number.isFinite(worked) || worked > shiftMinutes / 2) return "Present";
+  if (await caAttendanceRepository.hasApprovedLeaveOn(companyId, employeeId, String(date).slice(0, 10))) return "Present";
+  return worked >= MIN_HALF_DAY_MINUTES ? "HDA" : "Absent";
+};
+
 const isPrivileged = (actor) => Boolean(actor?.isOwner || actor?.isCaUser || !actor?.employeeId);
 
 const stampFrom = (date, time, zone = "Asia/Kolkata") => {
@@ -119,7 +146,8 @@ async list(companyId, actor = {}, { date = null, from = null, to = null } = {}) 
     if (existing.checkOut) {
       throw new AppError("Already checked out today", 422, "ALREADY_CHECKED_OUT");
     }
-    const updated = await caAttendanceRepository.update(existing.id, companyId, { checkOut: now });
+    const status = await dayStatusFor(companyId, employee.id, date, existing.checkIn, now);
+    const updated = await caAttendanceRepository.update(existing.id, companyId, { checkOut: now, status });
     void syncOtRequest(companyId, existing.id);
     return updated;
   },
@@ -164,12 +192,13 @@ async list(companyId, actor = {}, { date = null, from = null, to = null } = {}) 
       throw new AppError("Check-out must be after check-in", 422, "CHECK_OUT_INVALID");
     }
 
+    const dayStatus = empId ? await dayStatusFor(companyId, empId, date, checkIn, checkOut) : "Present";
     let updated;
     if (existing) {
       updated = await caAttendanceRepository.update(existing.id, companyId, {
         checkIn,
         checkOut: checkOut || null,
-        status: "Present",
+        status: dayStatus,
       });
       void syncOtRequest(companyId, existing.id);
     } else {
@@ -190,7 +219,7 @@ async list(companyId, actor = {}, { date = null, from = null, to = null } = {}) 
         date,
         checkIn,
         checkOut: checkOut || null,
-        status: "Present",
+        status: dayStatus,
         createdByCompanyId: companyId,
       });
       if (updated) {
@@ -392,7 +421,8 @@ async list(companyId, actor = {}, { date = null, from = null, to = null } = {}) 
       }
       patch.checkIn = existing.requestedCheckIn;
       patch.checkOut = existing.requestedCheckOut || null;
-      patch.status = "Present";
+      const day = existing.date instanceof Date ? existing.date.toISOString().slice(0, 10) : String(existing.date || "").slice(0, 10);
+      patch.status = await dayStatusFor(companyId, existing.employeeId, day, patch.checkIn, patch.checkOut);
     }
 
     const updated = await caAttendanceRepository.update(id, companyId, patch);

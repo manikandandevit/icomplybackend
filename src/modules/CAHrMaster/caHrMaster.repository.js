@@ -48,6 +48,7 @@ const selectColumns = `
   m.establishment_id, COALESCE(e.name, m.establishment_name) AS establishment_name,
   m.eligible_gender_id, m.min_hours, m.max_hours,
   m.carry_forward, m.carry_forward_max, m.sandwich, m.prorate, m.experience,
+  m.owner_employee_id, m.extra_year,
   m.created_by_company_id, m.created_at,
   r.name AS related_name,
   g.name AS eligible_gender_name
@@ -70,7 +71,7 @@ const fromJoin = `
 const emptySelectRow = `
   SELECT id, master_type, name, related_id, start_time, end_time, total_hours, break_time, multiplier, days, code,
          country_id, country_name, establishment_id, establishment_name, eligible_gender_id, min_hours, max_hours, carry_forward, carry_forward_max,
-         sandwich, prorate, experience,
+         sandwich, prorate, experience, owner_employee_id, extra_year,
          created_by_company_id, created_at, NULL::text AS related_name, NULL::text AS eligible_gender_name
   FROM public.ca_hr_masters
 `;
@@ -285,6 +286,7 @@ export const caHrMasterRepository = {
         AND COALESCE(related_id, 0) = $4
         AND COALESCE(country_id, 'all') = $5
         AND COALESCE(establishment_id, 0) = $6
+        AND owner_employee_id IS NULL
         ${excludeSql}
       LIMIT 1
       `,
@@ -323,6 +325,7 @@ export const caHrMasterRepository = {
         AND lower(code) = $3
         AND COALESCE(country_id, 'all') = $4
         AND COALESCE(establishment_id, 0) = $5
+        AND owner_employee_id IS NULL
         ${excludeSql}
       LIMIT 1
       `,

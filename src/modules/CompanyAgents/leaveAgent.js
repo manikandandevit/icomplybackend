@@ -13,6 +13,7 @@ import { bridgedOffDays, totalUnits } from "../../core/leave/leaveDates.js";
 import { caLeaveRequestsService, leaveActorFromReq } from "../CALeaveRequests/caLeaveRequests.service.js";
 import { validateLeaveRequestBody } from "../CALeaveRequests/caLeaveRequests.validator.js";
 import { caLeaveRevokesService } from "../CALeaveRevokes/caLeaveRevokes.service.js";
+import { caLeaveEntitlementsRepository } from "../CALeaveEntitlements/caLeaveEntitlements.repository.js";
 import { validateRevokeBody } from "../CALeaveRevokes/caLeaveRevokes.validator.js";
 import { REPORT_PROMPT_KEYS, answerReport, cleanReport } from "./leaveReports.js";
 import { ATTENDANCE_PROMPT_KEYS, cleanAttendance } from "./attendanceAgent.js";
@@ -80,9 +81,11 @@ const isAll = (v) => {
   const t = String(v ?? "").trim().toLowerCase();
   return !t || t === "all";
 };
-/** Leave types the employee can take — same filters as the Apply Leave page (establishment, country, gender). */
+/** Leave types the employee can take — same filters as the Apply Leave page (establishment, country, gender, entitlement). */
 const leaveTypesFor = async (companyId, emp) => {
   const all = await caHrMasterRepository.list(companyId, "leave-types").catch(() => []);
+  // Employee Master → Leave Management: only the employee's Common / Level leaves.
+  const isEntitled = await caLeaveEntitlementsRepository.allowedChecker(companyId);
   const est = await caEstablishmentsRepository.findById(emp.establishmentId).catch(() => null);
   const countryId = est?.countryId;
   return all.filter((t) => {
@@ -97,7 +100,7 @@ const leaveTypesFor = async (companyId, emp) => {
       gName === "all" ||
       (emp.genderId && String(emp.genderId) === String(v.eligibleGenderId)) ||
       Boolean(emp.genderName && gName && String(emp.genderName).trim().toLowerCase() === gName);
-    return estOk && countryOk && genderOk;
+    return estOk && countryOk && genderOk && isEntitled(emp, t.id);
   });
 };
 const matchLeaveType = (types, text) => {
@@ -327,9 +330,10 @@ const previewApply = async (companyId, emp, leaveType, payload) => {
   const remaining = Math.max(entitled - used, 0);
 
   const allTypes = await caHrMasterRepository.list(companyId, "leave-types").catch(() => []);
+  const isEntitled = await caLeaveEntitlementsRepository.allowedChecker(companyId);
   const otherSandwichBalances = [];
   for (const lt of allTypes) {
-    if (String(lt.values?.sandwich || "no").toLowerCase() === "yes" && String(lt.id) !== String(leaveType.id)) {
+    if (String(lt.values?.sandwich || "no").toLowerCase() === "yes" && String(lt.id) !== String(leaveType.id) && isEntitled(employee, lt.id)) {
       const ent = await caLeaveYearBalancesService.entitledFor(companyId, employee, lt, year);
       const u = await caLeaveRequestsRepository.usedDays(companyId, employee.id, lt.id, year);
       otherSandwichBalances.push({ leaveTypeId: String(lt.id), leaveTypeName: leaveTypeLabel(lt), remaining: Math.max(ent - u, 0) });

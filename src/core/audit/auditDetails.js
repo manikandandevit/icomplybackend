@@ -26,7 +26,6 @@ const SNAPSHOT_TABLES = {
   "ca-statutory-configs": { table: "ca_statutory_configs", companyCol: "created_by_company_id" },
   "ca-users": { table: "ca_users", companyCol: "created_by_company_id" },
   "company-agents": { table: "ca_ai_agents", companyCol: "company_id" },
-  "payroll-autopilot": { table: "ca_payroll_autopilot", companyCol: "company_id" },
 };
 
 const SENSITIVE_KEY = /(password|secret|token|hash|otp|backup|api_?key|jwt|challenge|signature|photo_?data|buffer)/i;

@@ -3,12 +3,26 @@ import { caEmployeesRepository } from "../CAEmployees/caEmployees.repository.js"
 import { caHrMasterRepository } from "../CAHrMaster/caHrMaster.repository.js";
 import { caLeaveRequestsRepository } from "../CALeaveRequests/caLeaveRequests.repository.js";
 import { caLeaveYearBalancesRepository } from "./caLeaveYearBalances.repository.js";
+import { caLeaveEntitlementsRepository } from "../CALeaveEntitlements/caLeaveEntitlements.repository.js";
 
 const currentYear = () => new Date().getFullYear();
 
+/** Days per year: the admin's per-employee days (Employee Master → Leave Management) or the Leave Type days. */
+const annualDaysOf = (leaveType, employee) => {
+  const custom = employee?.details?.leaveDaysOverride?.[String(leaveType?.id)];
+  return custom != null && Number.isFinite(Number(custom)) ? Number(custom) : leaveType?.values?.days;
+};
+
 const liveAnnual = (leaveType, employee, year) => {
+  // Employee Extra Leave: its days for its own employee in its year only, no prorate.
+  const owner = leaveType?.values?.ownerEmployeeId;
+  if (owner) {
+    const extraYear = Number(leaveType?.values?.extraYear) || null;
+    if (String(owner) !== String(employee?.id ?? "") || (extraYear && Number(year) !== extraYear)) return 0;
+    return Number(leaveType?.values?.days) || 0;
+  }
   const policy = leaveType?.values?.prorate || leaveType?.prorate || "yes";
-  return prorateDays(leaveType?.values?.days, employee?.joinDate, year, policy);
+  return prorateDays(annualDaysOf(leaveType, employee), employee?.joinDate, year, policy);
 };
 
 const withLiveAnnual = (row, leaveType, employee, year) => {
@@ -125,6 +139,9 @@ export const caLeaveYearBalancesService = {
     const balances = [];
     for (const employee of active) {
       for (const leaveType of leaveTypes) {
+        // Employee Extra Leave: balance rows only for its own employee.
+        const owner = leaveType?.values?.ownerEmployeeId;
+        if (owner && String(owner) !== String(employee.id)) continue;
         const row = await this.ensureEmployeeYear(companyId, employee, leaveType, y, 0, cache);
         if (row) balances.push(row);
       }
@@ -148,9 +165,11 @@ export const caLeaveYearBalancesService = {
         caHrMasterRepository.list(companyId, "leave-types"),
       ]);
       if (!employee) return [];
+      // Only the employee's Common / Level leaves (Employee Master → Leave Management).
+      const isEntitled = await caLeaveEntitlementsRepository.allowedChecker(companyId);
       const cache = createBalanceCache(companyId);
       const balances = [];
-      for (const leaveType of leaveTypes) {
+      for (const leaveType of leaveTypes.filter((lt) => isEntitled(employee, lt.id))) {
         const row = await this.ensureEmployeeYear(companyId, employee, leaveType, y, 0, cache);
         if (row) balances.push(row);
       }
@@ -171,11 +190,13 @@ export const caLeaveYearBalancesService = {
     }
 
     const typeById = new Map(leaveTypes.map((item) => [String(item.id), item]));
+    const isEntitled = await caLeaveEntitlementsRepository.allowedChecker(companyId);
     const result = [];
     
     for (const row of rows) {
       const employee = employeeById.get(String(row.employeeId));
       if (!employee) continue; // Filter out balances for employees not in scope
+      if (!isEntitled(employee, row.leaveTypeId)) continue; // Not in the employee's leave entitlement
       
       const leaveType = typeById.get(String(row.leaveTypeId));
       result.push(withLiveAnnual(row, leaveType, employee, y) || row);

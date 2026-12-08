@@ -32,6 +32,7 @@ export const MODULE_NAV_MAP = {
     "religion",
     "leave-category",
     "leave-types",
+    "leave-entitlement",
     "holiday-type",
     "attendance-type",
     "ot-type",
@@ -96,6 +97,7 @@ export const MODULE_NAV_MAP = {
   ],
   payroll: [
     "statutory-config",
+    "payroll-setting",
     "payroll-master",
     "payroll-processing",
     "payslip",
