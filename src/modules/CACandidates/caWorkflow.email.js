@@ -61,7 +61,7 @@ export const resolveWorkflowParticipants = async ({ candidateId, companyId, stag
   }
 
   // 3. Resolve Company Name & Email
-  let companyName = "iComply Technologies";
+  let companyName = "iHRConnectz Technologies";
   let companyEmail = "";
   if (companyId) {
     try {
@@ -557,7 +557,7 @@ export const sendWorkflowTaskAssignmentNotification = async ({
           <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 28px 0 16px 0;" />
 
           <p style="font-size: 12px; color: #64748b; margin: 0; text-align: center;">
-            iComply Recruitment Automation · ${p.companyName}
+            iHRConnectz Recruitment Automation · ${p.companyName}
           </p>
         </div>
       `;
@@ -566,7 +566,7 @@ export const sendWorkflowTaskAssignmentNotification = async ({
         to: employeeEmail,
         subject: meta.emailSubject,
         html,
-        fromName: "iComply Recruitment Workflow",
+        fromName: "iHRConnectz Recruitment Workflow",
       });
       console.log(`[Workflow Task Notification] Email sent to ${employeeEmail}`);
     }
@@ -636,7 +636,7 @@ export const sendHiringManagerGenerateOfferRequest = async ({ candidateId, compa
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 28px 0 20px 0;" />
 
         <p style="font-size: 12px; color: #64748b; margin: 0;">
-          iComply Recruitment Automation · ${p.companyName}
+          iHRConnectz Recruitment Automation · ${p.companyName}
         </p>
       </div>
     `;
@@ -645,7 +645,7 @@ export const sendHiringManagerGenerateOfferRequest = async ({ candidateId, compa
       to: p.hiringManagerEmail,
       subject,
       html,
-      fromName: "iComply Workflow",
+      fromName: "iHRConnectz Workflow",
     });
     console.log(`[HM Generate Offer Email] Sent to ${p.hiringManagerEmail}: ${sent}`);
     return sent;
@@ -771,13 +771,13 @@ export const sendApproverOfferReviewRequest = async ({ candidateId, companyId, o
         </table>
 
         <p style="font-size: 12px; color: #64748b; line-height: 1.5; text-align: center; margin: 16px 0 0 0;">
-          Clicking <strong>Approve Offer</strong> will immediately mark the offer as approved in iComply and notify the Hiring Manager to release the offer letter to the candidate.
+          Clicking <strong>Approve Offer</strong> will immediately mark the offer as approved in iHRConnectz and notify the Hiring Manager to release the offer letter to the candidate.
         </p>
 
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 28px 0 20px 0;" />
 
         <p style="font-size: 12px; color: #64748b; margin: 0; text-align: center;">
-          iComply Recruitment Automation · ${p.companyName}
+          iHRConnectz Recruitment Automation · ${p.companyName}
         </p>
       </div>
     `;
@@ -786,7 +786,7 @@ export const sendApproverOfferReviewRequest = async ({ candidateId, companyId, o
       to: p.approverEmail,
       subject,
       html,
-      fromName: "iComply Approvals",
+      fromName: "iHRConnectz Approvals",
     });
     console.log(`[Approver Review Email] Sent to ${p.approverEmail}: ${sent}`);
     return sent;
@@ -843,7 +843,7 @@ export const sendHiringManagerReleaseOfferRequest = async ({ candidateId, compan
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 28px 0 20px 0;" />
 
         <p style="font-size: 12px; color: #64748b; margin: 0;">
-          iComply Recruitment Automation · ${p.companyName}
+          iHRConnectz Recruitment Automation · ${p.companyName}
         </p>
       </div>
     `;
@@ -852,7 +852,7 @@ export const sendHiringManagerReleaseOfferRequest = async ({ candidateId, compan
       to: p.hiringManagerEmail,
       subject,
       html,
-      fromName: "iComply Workflow",
+      fromName: "iHRConnectz Workflow",
     });
     console.log(`[HM Release Offer Email] Sent to ${p.hiringManagerEmail}: ${sent}`);
     return sent;
@@ -1096,7 +1096,7 @@ export const sendHiringManagerOfferAcceptedRevert = async ({ candidateId, compan
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 28px 0 20px 0;" />
 
         <p style="font-size: 12px; color: #64748b; margin: 0;">
-          iComply Recruitment Automation · ${p.companyName}
+          iHRConnectz Recruitment Automation · ${p.companyName}
         </p>
       </div>
     `;
@@ -1105,7 +1105,7 @@ export const sendHiringManagerOfferAcceptedRevert = async ({ candidateId, compan
       to: p.hiringManagerEmail,
       subject,
       html,
-      fromName: "iComply Workflow",
+      fromName: "iHRConnectz Workflow",
     });
     console.log(`[HM Revert Email] Sent to ${p.hiringManagerEmail}: ${sent}`);
     return sent;

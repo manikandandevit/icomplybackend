@@ -13,16 +13,52 @@ const logoUpload = multer({
   },
 });
 
+const tooMany = (message) => ({ success: false, message, code: "RATE_LIMITED" });
+const emailOf = (req) => String(req.body?.email || "").trim().toLowerCase();
+
+/**
+ * Sign-in: 10 wrong attempts per IP + email in 15 minutes. Successful sign-ins don't count,
+ * and one user's mistakes never block anyone else.
+ */
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  max: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => `${req.ip}|${emailOf(req)}`,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Too many sign-in attempts. Try again later.",
-    code: "RATE_LIMITED",
-  },
+  message: tooMany("Too many wrong sign-in attempts. Try again in 15 minutes."),
+});
+
+/** 2FA codes: 10 wrong codes per IP in 15 minutes. */
+const twoFactorLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: tooMany("Too many wrong codes. Try again in 15 minutes."),
+});
+
+/** Forgot / reset password: 5 requests per IP + email in 15 minutes. */
+const passwordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  keyGenerator: (req) => `${req.ip}|${emailOf(req)}`,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: tooMany("Too many password reset requests. Try again in 15 minutes."),
+});
+
+/** Change password (signed in): 10 wrong tries per account in 15 minutes. */
+const changePasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => String(req.user?.sub || req.ip),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: tooMany("Too many attempts. Try again in 15 minutes."),
 });
 
 export const loginRouter = Router();
@@ -32,12 +68,12 @@ loginRouter.get("/profile", authenticateToken, loginController.profile);
 loginRouter.get("/super-admin/:id/logo", loginController.superAdminLogo);
 loginRouter.post("/profile/logo", authenticateToken, logoUpload.single("logo"), loginController.uploadSuperAdminLogo);
 loginRouter.post("/reset-password", authenticateToken, loginController.resetPassword);
-loginRouter.post("/change-password", authenticateToken, loginLimiter, loginController.changePassword);
+loginRouter.post("/change-password", authenticateToken, changePasswordLimiter, loginController.changePassword);
 // Two-Factor Authentication
-loginRouter.post("/2fa/verify", loginLimiter, loginController.verifyTwoFactorLogin);
+loginRouter.post("/2fa/verify", twoFactorLimiter, loginController.verifyTwoFactorLogin);
 loginRouter.get("/2fa/status", authenticateToken, loginController.twoFactorStatus);
 loginRouter.post("/2fa/setup", authenticateToken, loginController.twoFactorSetup);
-loginRouter.post("/2fa/enable", authenticateToken, loginLimiter, loginController.twoFactorEnable);
-loginRouter.post("/2fa/disable", authenticateToken, loginLimiter, loginController.twoFactorDisable);
-loginRouter.post("/forgot-password", loginLimiter, loginController.forgotPassword);
-loginRouter.post("/reset-password-with-token", loginLimiter, loginController.resetPasswordWithToken);
+loginRouter.post("/2fa/enable", authenticateToken, twoFactorLimiter, loginController.twoFactorEnable);
+loginRouter.post("/2fa/disable", authenticateToken, twoFactorLimiter, loginController.twoFactorDisable);
+loginRouter.post("/forgot-password", passwordLimiter, loginController.forgotPassword);
+loginRouter.post("/reset-password-with-token", passwordLimiter, loginController.resetPasswordWithToken);

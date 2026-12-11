@@ -168,7 +168,7 @@ export async function generateOfferLetterHtml(offerOrOptions, companyArg = {}) {
       <div class="logo-box">
         ${
           logoSrc
-            ? `<img src="${logoSrc}" alt="iComply Logo" class="brand-logo" />`
+            ? `<img src="${logoSrc}" alt="iHRConnectz Logo" class="brand-logo" />`
             : `<div class="brand-text"><span class="i-part">i</span>Comply</div>`
         }
       </div>

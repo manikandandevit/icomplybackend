@@ -24,7 +24,7 @@ export const sendCandidateWelcomeEmail = async ({ candidate, companyId }) => {
       return false;
     }
 
-    let companyName = "iComply Technologies";
+    let companyName = "iHRConnectz Technologies";
     if (companyId) {
       const { rows } = await db.query(
         `SELECT trade_name, legal_name FROM public.companies WHERE id = $1 LIMIT 1`,
@@ -185,7 +185,7 @@ export const resolvePositionCompany = async ({ role, establishmentName, companyI
         parentCompanies.find(c => c.id === Number(targetCompId));
     }
 
-    let finalName = matchedCompany ? (matchedCompany.trade_name || matchedCompany.legal_name) : (reqCompanyName || "iComply Technologies");
+    let finalName = matchedCompany ? (matchedCompany.trade_name || matchedCompany.legal_name) : (reqCompanyName || "iHRConnectz Technologies");
     let rawLogo = matchedCompany ? matchedCompany.logo_url : null;
     let fullLogoUrl = null;
     if (rawLogo) {
@@ -210,7 +210,7 @@ export const resolvePositionCompany = async ({ role, establishmentName, companyI
   } catch (err) {
     console.error("[resolvePositionCompany] Error:", err.message);
     return {
-      companyName: "iComply Technologies",
+      companyName: "iHRConnectz Technologies",
       logoUrl: null,
       initials: "IC",
     };

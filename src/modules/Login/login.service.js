@@ -549,18 +549,19 @@ export const loginService = {
 
     const resetUrl = `${clientOrigin}/reset-password?token=${encodeURIComponent(resetToken)}`;
 
-    await sendMail({
+    // SMTP failure: say so instead of "An unexpected error occurred".
+    const sent = await sendMail({
       to: targetEmail,
-      subject: "Reset Your iComply Password",
+      subject: "Reset Your iHRConnectz Password",
       html: `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 32px 24px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
           <div style="margin-bottom: 24px;">
-            <span style="font-size: 22px; font-weight: 700; color: #0c2340; letter-spacing: -0.5px;">iComply</span>
+            <span style="font-size: 22px; font-weight: 700; color: #0c2340; letter-spacing: -0.5px;">iHRConnectz</span>
           </div>
           <h2 style="color: #0c2340; font-size: 20px; font-weight: 700; margin: 0 0 12px 0;">Reset Your Password</h2>
           <p style="color: #475569; font-size: 14px; line-height: 1.6; margin: 0 0 20px 0;">
             Hello ${userName},<br/>
-            We received a request to reset the password for your iComply account (${targetEmail}). Click the button below to choose a new password:
+            We received a request to reset the password for your iHRConnectz account (${targetEmail}). Click the button below to choose a new password:
           </p>
           <div style="margin: 28px 0;">
             <a href="${resetUrl}" style="background-color: #0c2340; color: #ffffff; padding: 12px 28px; font-size: 14px; font-weight: 600; text-decoration: none; border-radius: 8px; display: inline-block;">
@@ -577,8 +578,15 @@ export const loginService = {
           </p>
         </div>
       `,
-      text: `Hello ${userName},\n\nReset your iComply password by clicking the link below:\n${resetUrl}\n\nThis link expires in 1 hour.`,
+      text: `Hello ${userName},\n\nReset your iHRConnectz password by clicking the link below:\n${resetUrl}\n\nThis link expires in 1 hour.`,
+    }).catch((error) => {
+      console.error("[forgot-password] email failed:", error?.message || error);
+      throw new AppError("Unable to send the reset email right now. Please try again later.", 502, "EMAIL_FAILED");
     });
+    if (!sent) {
+      console.error("[forgot-password] SMTP is not configured");
+      throw new AppError("Email is not set up yet. Please contact your administrator.", 503, "EMAIL_NOT_CONFIGURED");
+    }
 
     return {
       message: "Password reset link has been sent to your email address.",

@@ -52,6 +52,8 @@ import { companyAgentsRouter } from "./modules/CompanyAgents/index.js";
 
 export const createApp = () => {
   const app = express();
+  // Behind nginx: use the client's real IP (X-Forwarded-For) so rate limits count per user, not for everyone.
+  app.set("trust proxy", 1);
 
   app.disable("x-powered-by");
   app.use(
@@ -79,7 +81,7 @@ export const createApp = () => {
 
   app.get("/api/health", (_req, res) => {
     return success(res, {
-      message: "iComply API is healthy",
+      message: "iHRConnectz API is healthy",
       data: { service: "icomply-backend", env: config.env },
     });
   });

@@ -499,7 +499,7 @@ export const caOffersService = {
         [companyId]
       );
       const company = companyRows[0] || {};
-      const companyName = company.trade_name || company.legal_name || "iComply";
+      const companyName = company.trade_name || company.legal_name || "iHRConnectz";
 
       // Generate candidate response token (valid for 30 days)
       const candidateToken = jwt.sign(

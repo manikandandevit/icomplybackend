@@ -211,7 +211,7 @@ const storedLogoToDataUri = async (stored) => {
 /**
  * Payslip logo as an embedded data URI (always renders, no network wait):
  * 1. the employee's own company (ca / parent), 2. the main company (the
- * logo shown on the web after login), 3. the iComply logo.
+ * logo shown on the web after login), 3. the iHRConnectz logo.
  */
 const payslipLogoDataUri = async (companyId, emp) => {
   const tries = [];
@@ -242,11 +242,11 @@ const payslipLogoDataUri = async (companyId, emp) => {
     const file = await brandingService.getLogo();
     const uri = toDataUri(await streamToBuffer(file.body), file.contentType);
     if (uri) {
-      console.info("[Payslip] logo: iComply (no company logo uploaded)");
+      console.info("[Payslip] logo: iHRConnectz (no company logo uploaded)");
       return uri;
     }
   } catch (error) {
-    console.warn("[Payslip] iComply logo not available:", error?.message || error);
+    console.warn("[Payslip] iHRConnectz logo not available:", error?.message || error);
   }
   console.warn("[Payslip] no logo available");
   return "";

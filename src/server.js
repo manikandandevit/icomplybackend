@@ -6,7 +6,7 @@ import { caLeaveYearBalancesService } from "./modules/CALeaveYearBalances/caLeav
 const app = createApp();
 
 const server = app.listen(config.port, "0.0.0.0", () => {
-  console.log(`iComply API running on http://localhost:${config.port}`);
+  console.log(`iHRConnectz API running on http://localhost:${config.port}`);
   // Run the yearly leave-balance roll-forward a little after startup, so it
   // doesn't compete with the first user requests for DB connections.
   const rollForwardTimer = setTimeout(() => {

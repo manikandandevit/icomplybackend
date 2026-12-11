@@ -32,10 +32,10 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Approval needed: {{job_title}} requisition",
-          body: "Hi {{recipient_name}},\n\nA job requisition for {{job_title}} is waiting for your approval. Please review and respond in iComply.\n\nRegards,\n{{hr_contact}}\n{{company_name}}",
+          body: "Hi {{recipient_name}},\n\nA job requisition for {{job_title}} is waiting for your approval. Please review and respond in iHRConnectz.\n\nRegards,\n{{hr_contact}}\n{{company_name}}",
         },
         whatsAppTemplate: {
-          body: "Hi {{recipient_name}}, the requisition for *{{job_title}}* needs your approval. Open iComply to review.",
+          body: "Hi {{recipient_name}}, the requisition for *{{job_title}}* needs your approval. Open iHRConnectz to review.",
         },
       },
       {
@@ -120,7 +120,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "New Application: {{candidate_name}} - {{job_title}}",
-          body: "Hello {{recipient_name}},\n\nA new application has been submitted by {{candidate_name}} for the position of {{job_title}}.\n\nPlease review the candidate profile and resume in iComply.\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\nA new application has been submitted by {{candidate_name}} for the position of {{job_title}}.\n\nPlease review the candidate profile and resume in iHRConnectz.\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "New Application: *{{candidate_name}}* applied for *{{job_title}}*. Review application: {{action_url}}",
@@ -168,7 +168,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Application Update: {{candidate_name}} - {{job_title}}",
-          body: "Hello {{recipient_name}},\n\n{{candidate_name}} has been marked as not selected for {{job_title}}.\n\nCandidate record and remarks have been updated in iComply.",
+          body: "Hello {{recipient_name}},\n\n{{candidate_name}} has been marked as not selected for {{job_title}}.\n\nCandidate record and remarks have been updated in iHRConnectz.",
         },
         whatsAppTemplate: {
           body: "Candidate Rejected: *{{candidate_name}}* marked as not selected for *{{job_title}}*. View record: {{action_url}}",
@@ -304,7 +304,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Interview Completed: {{candidate_name}} - {{job_title}}",
-          body: "Hello {{recipient_name}},\n\nThe interview round for {{candidate_name}} for {{job_title}} has been completed.\nPlease review scorecards and advance candidate in iComply.\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\nThe interview round for {{candidate_name}} for {{job_title}} has been completed.\nPlease review scorecards and advance candidate in iHRConnectz.\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Interview Completed: *{{candidate_name}}* completed interview for *{{job_title}}*. View scorecard: {{action_url}}",
@@ -360,7 +360,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Documents Submitted: {{candidate_name}} - {{job_title}}",
-          body: "Hello {{recipient_name}},\n\n{{candidate_name}} has submitted the requested verification documents for {{job_title}}.\n\nPlease review and verify the documents in iComply:\n{{action_url}}\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\n{{candidate_name}} has submitted the requested verification documents for {{job_title}}.\n\nPlease review and verify the documents in iHRConnectz:\n{{action_url}}\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Documents Submitted: *{{candidate_name}}* uploaded verification documents for *{{job_title}}*. Review now: {{action_url}}",
@@ -416,7 +416,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Action Required: Prepare Offer Letter for {{candidate_name}} - {{job_title}}",
-          body: "Hello {{recipient_name}},\n\nThe interview stages for {{candidate_name}} ({{job_title}}) are complete and the candidate has been selected.\n\nPlease initiate and prepare the employment offer letter in iComply.\n\nRegards,\nTalent Acquisition\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\nThe interview stages for {{candidate_name}} ({{job_title}}) are complete and the candidate has been selected.\n\nPlease initiate and prepare the employment offer letter in iHRConnectz.\n\nRegards,\nTalent Acquisition\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Offer Prep: *{{candidate_name}}* has been selected for *{{job_title}}*. Please prepare the offer letter: {{action_url}}",
@@ -432,7 +432,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Approval Needed: Employment Offer for {{candidate_name}} - {{job_title}}",
-          body: "Hello {{recipient_name}},\n\nAn employment offer for {{candidate_name}} for the position of {{job_title}} has been prepared and requires your approval.\n\nPlease review the salary structure, terms, and respond in iComply:\n{{action_url}}\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\nAn employment offer for {{candidate_name}} for the position of {{job_title}} has been prepared and requires your approval.\n\nPlease review the salary structure, terms, and respond in iHRConnectz:\n{{action_url}}\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Offer Approval Needed: Employment offer for *{{candidate_name}}* (*{{job_title}}*) is awaiting your approval. Review: {{action_url}}",
@@ -480,7 +480,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Offer Rejected: Revision Required for {{candidate_name}} ({{job_title}})",
-          body: "Hello {{recipient_name}},\n\nThe employment offer for {{candidate_name}} ({{job_title}}) has been rejected by the approver.\n\nReason/Comments: {{rejection_reason}}\nPlease review the comments and revise the offer in iComply.\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\nThe employment offer for {{candidate_name}} ({{job_title}}) has been rejected by the approver.\n\nReason/Comments: {{rejection_reason}}\nPlease review the comments and revise the offer in iHRConnectz.\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Offer Rejected: Offer for *{{candidate_name}}* was rejected. Reason: {{rejection_reason}}. Revise offer: {{action_url}}",
@@ -512,7 +512,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Offer Accepted: {{candidate_name}} has accepted the offer for {{job_title}}!",
-          body: "Great news {{recipient_name}},\n\n{{candidate_name}} has formally accepted the employment offer for {{job_title}}.\n\nExpected Joining Date: {{joining_date}}\nYou can now proceed with the pre-onboarding formalities in iComply.\n\nRegards,\n{{company_name}}",
+          body: "Great news {{recipient_name}},\n\n{{candidate_name}} has formally accepted the employment offer for {{job_title}}.\n\nExpected Joining Date: {{joining_date}}\nYou can now proceed with the pre-onboarding formalities in iHRConnectz.\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Offer Accepted! 🎉 *{{candidate_name}}* accepted the offer for *{{job_title}}*. Expected DOJ: {{joining_date}}. View details: {{action_url}}",
@@ -528,7 +528,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Offer Declined: {{candidate_name}} - {{job_title}}",
-          body: "Hello {{recipient_name}},\n\n{{candidate_name}} has declined the employment offer for {{job_title}}.\n\nDecline Reason / Remarks: {{decline_reason}}\nPlease review the candidate record and next steps in iComply.\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\n{{candidate_name}} has declined the employment offer for {{job_title}}.\n\nDecline Reason / Remarks: {{decline_reason}}\nPlease review the candidate record and next steps in iHRConnectz.\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Offer Declined: *{{candidate_name}}* declined the offer for *{{job_title}}*. Reason: {{decline_reason}}. View details: {{action_url}}",
@@ -576,7 +576,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Offer Revision Requested: {{candidate_name}} - {{job_title}}",
-          body: "Hello {{recipient_name}},\n\nA revision has been requested for the employment offer of {{candidate_name}} ({{job_title}}).\n\nNotes: {{revision_notes}}\nPlease update the offer details and resubmit for approval in iComply.\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\nA revision has been requested for the employment offer of {{candidate_name}} ({{job_title}}).\n\nNotes: {{revision_notes}}\nPlease update the offer details and resubmit for approval in iHRConnectz.\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Revision Required: Please revise offer details for *{{candidate_name}}* (*{{job_title}}*). Notes: {{revision_notes}}. Edit: {{action_url}}",
@@ -616,7 +616,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Onboarding Initiated: {{candidate_name}} - {{job_title}}",
-          body: "Hello {{recipient_name}},\n\nOnboarding has been initiated for {{candidate_name}} for the position of {{job_title}}.\n\nPlease assign onboarding checklists and configure pre-boarding requirements in iComply.\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\nOnboarding has been initiated for {{candidate_name}} for the position of {{job_title}}.\n\nPlease assign onboarding checklists and configure pre-boarding requirements in iHRConnectz.\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Onboarding Initiated: Onboarding started for *{{candidate_name}}* (*{{job_title}}*). Assign checklist: {{action_url}}",
@@ -632,7 +632,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Action Required: Onboarding Tasks Assigned to You",
-          body: "Hello {{recipient_name}},\n\nNew onboarding tasks have been assigned to you for {{candidate_name}} ({{job_title}}).\n\nPlease log in to iComply to view the checklist and complete your assigned items.\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\nNew onboarding tasks have been assigned to you for {{candidate_name}} ({{job_title}}).\n\nPlease log in to iHRConnectz to view the checklist and complete your assigned items.\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Onboarding Tasks: New checklist tasks have been assigned to you. Review and complete: {{action_url}}",
@@ -648,7 +648,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Reminder: Onboarding Task Approaching Due Date - {{task_name}}",
-          body: "Hello {{recipient_name}},\n\nThis is a reminder that the onboarding task '{{task_name}}' for {{candidate_name}} is approaching its due date ({{due_date}}).\n\nPlease complete the task on time in iComply.\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\nThis is a reminder that the onboarding task '{{task_name}}' for {{candidate_name}} is approaching its due date ({{due_date}}).\n\nPlease complete the task on time in iHRConnectz.\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Task Reminder: Onboarding task *{{task_name}}* is approaching due date on *{{due_date}}*. Complete here: {{action_url}}",
@@ -728,7 +728,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Asset Allocation Request: Hardware & Equipment for {{employee_name}}",
-          body: "Hello Admin / Asset Team,\n\nHardware equipment and assets (laptop, accessories, access card) must be allocated for new joiner {{employee_name}} ({{job_title}}), joining on {{joining_date}}.\n\nPlease assign and record assets in iComply.\n\nRegards,\nHR Operations\n{{company_name}}",
+          body: "Hello Admin / Asset Team,\n\nHardware equipment and assets (laptop, accessories, access card) must be allocated for new joiner {{employee_name}} ({{job_title}}), joining on {{joining_date}}.\n\nPlease assign and record assets in iHRConnectz.\n\nRegards,\nHR Operations\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Asset Allocation: Required assets must be assigned to *{{employee_name}}* before {{joining_date}}. Manage assets: {{action_url}}",
@@ -760,7 +760,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Alert: Onboarding Incomplete After Joining Date - {{employee_name}}",
-          body: "Hello {{recipient_name}},\n\nOnboarding remains incomplete for {{employee_name}} ({{job_title}}) past the joining date ({{joining_date}}).\n\nPlease review pending checklist items and complete them promptly in iComply.\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\nOnboarding remains incomplete for {{employee_name}} ({{job_title}}) past the joining date ({{joining_date}}).\n\nPlease review pending checklist items and complete them promptly in iHRConnectz.\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Onboarding Incomplete: Pending tasks remain for *{{employee_name}}* past DOJ ({{joining_date}}). Action required: {{action_url}}",
@@ -784,7 +784,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Attendance Correction Request: {{employee_name}} ({{attendance_date}})",
-          body: "Hello {{recipient_name}},\n\n{{employee_name}} has submitted an attendance correction request for {{attendance_date}}.\nRequested Timings: {{check_in_time}} - {{check_out_time}}\nReason: {{reason}}\n\nPlease review and approve/reject in iComply.\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\n{{employee_name}} has submitted an attendance correction request for {{attendance_date}}.\nRequested Timings: {{check_in_time}} - {{check_out_time}}\nReason: {{reason}}\n\nPlease review and approve/reject in iHRConnectz.\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Correction Request: *{{employee_name}}* requested attendance correction for *{{attendance_date}}*. Approve/Reject: {{action_url}}",
@@ -832,7 +832,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Attendance Exception Alert: {{employee_name}} - {{attendance_date}}",
-          body: "Hello {{recipient_name}},\n\nAn attendance discrepancy (missing punch / short hours / late arrival) has been identified for {{employee_name}} on {{attendance_date}}.\nException Type: {{exception_type}}\n\nPlease review in iComply.\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\nAn attendance discrepancy (missing punch / short hours / late arrival) has been identified for {{employee_name}} on {{attendance_date}}.\nException Type: {{exception_type}}\n\nPlease review in iHRConnectz.\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Attendance Exception: Discrepancy identified for *{{employee_name}}* on {{attendance_date}} (*{{exception_type}}*). Review: {{action_url}}",
@@ -848,7 +848,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Action Required: Attendance Approval Pending for Payroll ({{pay_period}})",
-          body: "Hello {{recipient_name}},\n\nAttendance and timesheet records for {{pay_period}} require managerial sign-off and approval before the payroll cutoff.\n\nPlease review and approve pending records in iComply:\n{{action_url}}\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\nAttendance and timesheet records for {{pay_period}} require managerial sign-off and approval before the payroll cutoff.\n\nPlease review and approve pending records in iHRConnectz:\n{{action_url}}\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Attendance Approval: Monthly attendance records for *{{pay_period}}* require approval before payroll processing: {{action_url}}",
@@ -864,7 +864,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Attendance Finalized: Ready for Payroll Processing - {{pay_period}}",
-          body: "Hello Payroll Team,\n\nAttendance data for pay period {{pay_period}} has been finalized and locked for payroll calculation.\nTotal Present Days: {{total_present}}\nTotal Leaves/Absences: {{total_leaves}}\n\nYou may proceed with the payroll batch run in iComply.\n\nRegards,\n{{company_name}}",
+          body: "Hello Payroll Team,\n\nAttendance data for pay period {{pay_period}} has been finalized and locked for payroll calculation.\nTotal Present Days: {{total_present}}\nTotal Leaves/Absences: {{total_leaves}}\n\nYou may proceed with the payroll batch run in iHRConnectz.\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Attendance Finalized: Records for *{{pay_period}}* are finalized and ready for payroll processing. Open payroll: {{action_url}}",
@@ -888,7 +888,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "New Leave Application: {{employee_name}} ({{leave_type}})",
-          body: "Hello {{recipient_name}},\n\n{{employee_name}} has applied for {{leave_type}} from {{start_date}} to {{end_date}} ({{days_count}} days).\nReason: {{reason}}\n\nPlease review and approve or reject the request in iComply:\n{{action_url}}\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\n{{employee_name}} has applied for {{leave_type}} from {{start_date}} to {{end_date}} ({{days_count}} days).\nReason: {{reason}}\n\nPlease review and approve or reject the request in iHRConnectz:\n{{action_url}}\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Leave Request: *{{employee_name}}* applied for {{days_count}} days of {{leave_type}} ({{start_date}} to {{end_date}}). Action: {{action_url}}",
@@ -904,7 +904,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Reminder: Pending Leave Approval for {{employee_name}}",
-          body: "Hello {{recipient_name}},\n\nThis is a reminder that the leave application for {{employee_name}} ({{leave_type}}, {{start_date}} to {{end_date}}) is awaiting your decision.\n\nPlease take action promptly in iComply:\n{{action_url}}\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\nThis is a reminder that the leave application for {{employee_name}} ({{leave_type}}, {{start_date}} to {{end_date}}) is awaiting your decision.\n\nPlease take action promptly in iHRConnectz:\n{{action_url}}\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Leave Reminder: Pending leave request for *{{employee_name}}* ({{leave_type}}) requires your decision: {{action_url}}",
@@ -968,7 +968,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Leave Overlap Detected: {{employee_name}}",
-          body: "Hello {{recipient_name}},\n\nA potential overlap with an existing approved or pending leave was detected for {{employee_name}} between {{start_date}} and {{end_date}}.\n\nPlease verify dates in iComply before proceeding:\n{{action_url}}\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\nA potential overlap with an existing approved or pending leave was detected for {{employee_name}} between {{start_date}} and {{end_date}}.\n\nPlease verify dates in iHRConnectz before proceeding:\n{{action_url}}\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Leave Overlap: Possible date overlap detected for *{{employee_name}}* ({{start_date}} to {{end_date}}). Check details: {{action_url}}",
@@ -1008,7 +1008,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "New Overtime Request: {{employee_name}} ({{work_date}})",
-          body: "Hello {{recipient_name}},\n\n{{employee_name}} has submitted an overtime request of {{hours}} hours on {{work_date}}.\nReason: {{reason}}\n\nPlease review and approve in iComply:\n{{action_url}}\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\n{{employee_name}} has submitted an overtime request of {{hours}} hours on {{work_date}}.\nReason: {{reason}}\n\nPlease review and approve in iHRConnectz:\n{{action_url}}\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "OT Request: *{{employee_name}}* requested {{hours}}h overtime on {{work_date}}. Approve/Reject: {{action_url}}",
@@ -1024,7 +1024,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Reminder: Pending Overtime Approval for {{employee_name}}",
-          body: "Hello {{recipient_name}},\n\nThis is a reminder that the overtime request for {{employee_name}} ({{hours}} hours on {{work_date}}) is awaiting your approval.\n\nPlease take action in iComply:\n{{action_url}}\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\nThis is a reminder that the overtime request for {{employee_name}} ({{hours}} hours on {{work_date}}) is awaiting your approval.\n\nPlease take action in iHRConnectz:\n{{action_url}}\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "OT Pending: Overtime approval pending for *{{employee_name}}* ({{hours}}h on {{work_date}}): {{action_url}}",
@@ -1072,7 +1072,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Discrepancy Alert: Overtime Hours Mismatch - {{employee_name}}",
-          body: "Hello {{recipient_name}},\n\nA discrepancy has been detected between biometric recorded overtime ({{actual_hours}}h) and pre-approved overtime ({{approved_hours}}h) for {{employee_name}} on {{work_date}}.\n\nPlease reconcile in iComply.\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\nA discrepancy has been detected between biometric recorded overtime ({{actual_hours}}h) and pre-approved overtime ({{approved_hours}}h) for {{employee_name}} on {{work_date}}.\n\nPlease reconcile in iHRConnectz.\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "OT Discrepancy: Hours mismatch for *{{employee_name}}* on {{work_date}} (Logged: {{actual_hours}}h vs Approved: {{approved_hours}}h). Check: {{action_url}}",
@@ -1144,7 +1144,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Action Required: Shift Change Request for {{employee_name}}",
-          body: "Hello {{recipient_name}},\n\n{{employee_name}} has requested a shift change / swap to {{requested_shift}} on {{request_date}}.\nReason: {{reason}}\n\nPlease review and approve or reject the request in iComply:\n{{action_url}}\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\n{{employee_name}} has requested a shift change / swap to {{requested_shift}} on {{request_date}}.\nReason: {{reason}}\n\nPlease review and approve or reject the request in iHRConnectz:\n{{action_url}}\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Shift Change Request: *{{employee_name}}* requested shift change to *{{requested_shift}}* on {{request_date}}. Approve: {{action_url}}",
@@ -1200,7 +1200,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Payroll Calculation Completed: {{month_year}} Batch",
-          body: "Hello Payroll Team,\n\nThe salary calculation run for {{month_year}} has completed successfully.\nTotal Employees: {{employee_count}}\nGross Payout: {{total_gross}}\nNet Payout: {{total_net}}\n\nPlease validate the preliminary register in iComply.\n\nRegards,\n{{company_name}}",
+          body: "Hello Payroll Team,\n\nThe salary calculation run for {{month_year}} has completed successfully.\nTotal Employees: {{employee_count}}\nGross Payout: {{total_gross}}\nNet Payout: {{total_net}}\n\nPlease validate the preliminary register in iHRConnectz.\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Payroll Calculated: *{{month_year}}* payroll calculated for {{employee_count}} employees (Net: {{total_net}}). Validate: {{action_url}}",
@@ -1216,7 +1216,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Action Required: Review & Approve Payroll for {{month_year}}",
-          body: "Hello {{recipient_name}},\n\nThe monthly payroll register for {{month_year}} is ready and awaiting your sign-off and approval.\nTotal Net Payout: {{total_net}}\nPlease review line items, statutory deductions, and approve in iComply:\n{{action_url}}\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\nThe monthly payroll register for {{month_year}} is ready and awaiting your sign-off and approval.\nTotal Net Payout: {{total_net}}\nPlease review line items, statutory deductions, and approve in iHRConnectz:\n{{action_url}}\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Payroll Review: Payroll register for *{{month_year}}* is awaiting your review and approval. Review here: {{action_url}}",
@@ -1264,7 +1264,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Payroll Recalculated: Updated Register for {{month_year}}",
-          body: "Hello {{recipient_name}},\n\nPayroll calculations for {{month_year}} have been rerun following approved corrections.\nUpdated Net Payout: {{total_net}}\n\nPlease review updated figures in iComply:\n{{action_url}}\n\nRegards,\n{{company_name}}",
+          body: "Hello {{recipient_name}},\n\nPayroll calculations for {{month_year}} have been rerun following approved corrections.\nUpdated Net Payout: {{total_net}}\n\nPlease review updated figures in iHRConnectz:\n{{action_url}}\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Payroll Recalculated: Updated batch for *{{month_year}}* is ready for review. New Net: {{total_net}}. View: {{action_url}}",
@@ -1336,7 +1336,7 @@ export const DEFAULT_NOTIFICATION_MODULES = [
         defaultWhatsApp: true,
         emailTemplate: {
           subject: "Payroll Query Raised: {{employee_name}} - {{month_year}}",
-          body: "Hello Payroll Team,\n\n{{employee_name}} (ID: {{employee_id}}) has raised a query regarding their salary deduction for {{month_year}}.\nQuery Details: {{query_text}}\n\nPlease review and respond to the employee in iComply.\n\nRegards,\n{{company_name}}",
+          body: "Hello Payroll Team,\n\n{{employee_name}} (ID: {{employee_id}}) has raised a query regarding their salary deduction for {{month_year}}.\nQuery Details: {{query_text}}\n\nPlease review and respond to the employee in iHRConnectz.\n\nRegards,\n{{company_name}}",
         },
         whatsAppTemplate: {
           body: "Payroll Query: *{{employee_name}}* raised a query regarding deduction in *{{month_year}}*. Review & reply: {{action_url}}",
