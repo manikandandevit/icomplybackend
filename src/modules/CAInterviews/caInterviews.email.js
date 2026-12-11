@@ -661,7 +661,7 @@ export const buildInterviewerAssignmentEmailHtml = ({
               </table>
 
               <p style="margin: 0 0 16px 0; font-size: 14px; color: #475569; line-height: 1.6;">
-                <strong>Next Steps:</strong> Please join on time. Once the interview is concluded, submit your feedback, evaluation rating, and recommendation in the <strong>iComply</strong> portal.
+                <strong>Next Steps:</strong> Please join on time. Once the interview is concluded, submit your feedback, evaluation rating, and recommendation in the <strong>iHRConnectz</strong> portal.
               </p>
 
               <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />

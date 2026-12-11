@@ -43,7 +43,7 @@ export const buildRequisitionApprovalHtml = ({
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>iComply - Requisition Approval Request</title>
+  <title>iHRConnectz - Requisition Approval Request</title>
 </head>
 <body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1e293b;-webkit-font-smoothing:antialiased;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f1f5f9;padding:32px 16px;">
@@ -52,7 +52,7 @@ export const buildRequisitionApprovalHtml = ({
         <!-- Main Container -->
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 6px -1px rgba(0,0,0,0.07),0 2px 4px -2px rgba(0,0,0,0.05);border:1px solid #e2e8f0;">
           
-          <!-- Header Banner (Only iComply Brand Logo) -->
+          <!-- Header Banner (Only iHRConnectz Brand Logo) -->
           <tr>
             <td style="background:#0c2340;padding:24px 32px;border-bottom:3px solid #16a34a;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
@@ -63,7 +63,7 @@ export const buildRequisitionApprovalHtml = ({
                         ${
                           hasLogo
                             ? `<td valign="middle" style="padding-right:10px;">
-                            <img src="cid:icomply-logo" alt="iComply" width="30" height="30" style="display:block;border-radius:6px;width:30px;height:30px;object-fit:contain;" />
+                            <img src="cid:icomply-logo" alt="iHRConnectz" width="30" height="30" style="display:block;border-radius:6px;width:30px;height:30px;object-fit:contain;" />
                           </td>`
                             : ""
                         }
@@ -181,7 +181,7 @@ export const buildRequisitionApprovalHtml = ({
               </table>
 
               <p style="margin:16px 0 0 0;font-size:12px;line-height:1.5;color:#64748b;text-align:center;">
-                Clicking <strong>Approve</strong> will immediately mark this requisition as <strong>Approved</strong> in iComply and open it for candidate hiring.
+                Clicking <strong>Approve</strong> will immediately mark this requisition as <strong>Approved</strong> in iHRConnectz and open it for candidate hiring.
               </p>
             </td>
           </tr>
@@ -190,7 +190,7 @@ export const buildRequisitionApprovalHtml = ({
           <tr>
             <td style="background:#f8fafc;padding:20px 32px;border-top:1px solid #e2e8f0;font-size:11px;color:#94a3b8;text-align:center;line-height:1.6;">
               This link is secure and valid for 7 days.<br>
-              © ${new Date().getFullYear()} iComply. All rights reserved.
+              © ${new Date().getFullYear()} iHRConnectz. All rights reserved.
             </td>
           </tr>
 
@@ -233,7 +233,7 @@ export const sendRequisitionApprovalEmail = async ({
     console.warn("Could not attach branding logo to requisition email:", err?.message);
   }
 
-  const subject = `iComply · Requisition Approval Request - ${position} (${reqId})`;
+  const subject = `iHRConnectz · Requisition Approval Request - ${position} (${reqId})`;
   const html = buildRequisitionApprovalHtml({
     requisition,
     approveUrl,
@@ -242,7 +242,7 @@ export const sendRequisitionApprovalEmail = async ({
   });
 
   const text = [
-    `iComply - Job Requisition Approval Request`,
+    `iHRConnectz - Job Requisition Approval Request`,
     `Requisition ID: ${reqId}`,
     `Position: ${position}`,
     `Department: ${requisition.department}`,
@@ -264,6 +264,6 @@ export const sendRequisitionApprovalEmail = async ({
     html,
     text,
     attachments,
-    fromName: "iComply",
+    fromName: "iHRConnectz",
   });
 };

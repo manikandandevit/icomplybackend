@@ -52,6 +52,6 @@ export const config = Object.freeze({
     port: Number(process.env.SMTP_PORT) || 587,
     email: process.env.SMTP_EMAIL || process.env.SMTP_USER || "",
     password: String(process.env.SMTP_PASSWORD || process.env.SMTP_PASS || "").replace(/\s+/g, ""),
-    fromName: process.env.SMTP_FROM_NAME || "iComply HR",
+    fromName: process.env.SMTP_FROM_NAME || "iHRConnectz HR",
   },
 });

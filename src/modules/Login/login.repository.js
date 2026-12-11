@@ -137,7 +137,7 @@ export const loginRepository = {
     await db.query(
       `
       UPDATE public.companies
-      SET password_hash = $1, updated_at = NOW()
+      SET password_hash = $1
       WHERE id = $2
       `,
       [passwordHash, id],

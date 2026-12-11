@@ -19,7 +19,7 @@ export const renderOfferApprovalSuccessPage = (candidate, offer) => {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Offer Approved - iComply</title>
+  <title>Offer Approved - iHRConnectz</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -207,7 +207,7 @@ export const renderOfferRejectionSuccessPage = (candidate, offer) => {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Offer Rejected - iComply</title>
+  <title>Offer Rejected - iHRConnectz</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -316,7 +316,7 @@ export const renderOfferAlreadyProcessedPage = (candidate, offer, currentStatus 
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Already Processed - iComply</title>
+  <title>Already Processed - iHRConnectz</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -405,7 +405,7 @@ export const renderOfferAlreadyProcessedPage = (candidate, offer, currentStatus 
     <h1 class="title">Offer Already Processed</h1>
     <span class="badge">CURRENT STATUS: ${escapeHtml(currentStatus.toUpperCase())}</span>
     <p class="desc">
-      The offer for <strong>${candidateName}</strong> (${position}) has already been marked as <strong>${escapeHtml(currentStatus)}</strong> in iComply. No further action is required.
+      The offer for <strong>${candidateName}</strong> (${position}) has already been marked as <strong>${escapeHtml(currentStatus)}</strong> in iHRConnectz. No further action is required.
     </p>
     <div class="footer">
       You can now safely close this browser tab.
@@ -421,7 +421,7 @@ export const renderOfferErrorPage = (errorMessage = "Invalid or expired link") =
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Error - iComply</title>
+  <title>Error - iHRConnectz</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -532,7 +532,7 @@ export const renderCandidateOfferAcceptancePage = ({
   const prefilledIso = toIsoDate(rawJoiningDate) || toIsoDate(new Date(Date.now() + 14 * 24 * 60 * 60 * 1000));
   const todayIso = toIsoDate(new Date());
   const location = escapeHtml(offer?.establishmentName || offer?.location || candidate?.location || "Corporate Office");
-  const companyName = escapeHtml(company?.trade_name || company?.legal_name || "iComply");
+  const companyName = escapeHtml(company?.trade_name || company?.legal_name || "iHRConnectz");
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -852,7 +852,7 @@ export const renderCandidateOfferAcceptancePage = ({
     </div>
 
     <div class="footer">
-      iComply Automated Recruitment Platform · Confidential
+      iHRConnectz Automated Recruitment Platform · Confidential
     </div>
   </div>
 </body>
@@ -874,7 +874,7 @@ export const renderCandidateOfferAcceptedSuccessPage = ({
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Offer Accepted! - iComply</title>
+  <title>Offer Accepted! - iHRConnectz</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -1073,7 +1073,7 @@ export const renderCandidateOfferDeclinePage = ({
 }) => {
   const candidateName = escapeHtml(candidate?.name || offer?.candidate || offer?.candidateName || "Candidate");
   const position = escapeHtml(offer?.role || candidate?.role || "Position");
-  const companyName = escapeHtml(company?.trade_name || company?.legal_name || "iComply");
+  const companyName = escapeHtml(company?.trade_name || company?.legal_name || "iHRConnectz");
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -1265,7 +1265,7 @@ export const renderCandidateOfferDeclinedSuccessPage = ({ candidate, offer }) =>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Offer Response Recorded - iComply</title>
+  <title>Offer Response Recorded - iHRConnectz</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
