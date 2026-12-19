@@ -2,6 +2,37 @@ import { db } from "../../core/db/pool.js";
 
 let photoColumnReady = null;
 
+/** Account tables that carry two_factor_secret / two_factor_enabled / two_factor_enabled_at. */
+const TWO_FACTOR_TABLES = {
+  superadmin: { name: 'public."super_Admin"', email: '"Email"' },
+  company: { name: "public.companies", email: "email" },
+  ca_user: { name: "public.ca_users", email: "email" },
+  employee: { name: "public.ca_employees", email: "email" },
+};
+
+/**
+ * Columns that newer features read during sign-in (free-trial expiry, 2FA).
+ * Added here too, so sign-in works on any database even if the manual SQL was not run there.
+ */
+let loginColumnsReady = null;
+const ensureLoginColumns = () => {
+  if (!loginColumnsReady) {
+    const twoFactor = Object.values(TWO_FACTOR_TABLES).map(
+      ({ name }) => `
+      ALTER TABLE ${name} ADD COLUMN IF NOT EXISTS two_factor_secret TEXT;
+      ALTER TABLE ${name} ADD COLUMN IF NOT EXISTS two_factor_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE ${name} ADD COLUMN IF NOT EXISTS two_factor_enabled_at TIMESTAMPTZ;`,
+    );
+    loginColumnsReady = db
+      .query(`ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS expiry_date TIMESTAMPTZ;${twoFactor.join("")}`)
+      .catch((error) => {
+        console.error("[login] could not add sign-in columns:", error?.message || error);
+        loginColumnsReady = null;
+      });
+  }
+  return loginColumnsReady;
+};
+
 /** Employee photo version column (also created by CAEmployees). */
 const ensurePhotoColumn = () => {
   if (!photoColumnReady) {
@@ -43,12 +74,27 @@ export const loginRepository = {
     return rows[0] ?? null;
   },
 
+  async updateSuperAdminImage(id, imageUrl) {
+    const { rows } = await db.query(
+      `
+      UPDATE public."super_Admin"
+      SET "Image_Url" = $1
+      WHERE id = $2
+      RETURNING id, "User_Name", "Email", "Image_Url", "Role"
+      `,
+      [imageUrl, id],
+    );
+
+    return rows[0] ?? null;
+  },
+
   async findCompanyByEmail(email) {
+    await ensureLoginColumns();
     const { rows } = await db.query(
       `
       SELECT
         id, legal_name, trade_name, email, password_hash, status, logo_url,
-        plan, trial_days_left, trial_started_at, created_at
+        plan, trial_days_left, trial_started_at, expiry_date, created_at
       FROM public.companies
       WHERE lower(email) = lower($1)
       LIMIT 1
@@ -60,11 +106,12 @@ export const loginRepository = {
   },
 
   async findCompanyById(id) {
+    await ensureLoginColumns();
     const { rows } = await db.query(
       `
       SELECT
         id, legal_name, trade_name, email, status, logo_url,
-        plan, trial_days_left, trial_started_at, created_at
+        plan, trial_days_left, trial_started_at, expiry_date, created_at
       FROM public.companies
       WHERE id = $1
       LIMIT 1
@@ -90,11 +137,51 @@ export const loginRepository = {
     await db.query(
       `
       UPDATE public.companies
-      SET password_hash = $1, updated_at = NOW()
+      SET password_hash = $1
       WHERE id = $2
       `,
       [passwordHash, id],
     );
+  },
+
+  /** 2FA state of one account. Table names come from this fixed map only. */
+  async getTwoFactor(kind, id) {
+    await ensureLoginColumns();
+    const table = TWO_FACTOR_TABLES[kind];
+    if (!table) return null;
+    const { rows } = await db.query(
+      `SELECT two_factor_secret AS secret, two_factor_enabled AS enabled, ${table.email} AS email
+       FROM ${table.name} WHERE id = $1 LIMIT 1`,
+      [id],
+    );
+    return rows[0] ?? null;
+  },
+
+  async saveTwoFactor(kind, id, { secret, enabled }) {
+    await ensureLoginColumns();
+    const table = TWO_FACTOR_TABLES[kind];
+    if (!table) return;
+    await db.query(
+      `UPDATE ${table.name}
+       SET two_factor_secret = $2,
+           two_factor_enabled = $3,
+           two_factor_enabled_at = CASE WHEN $3 THEN NOW() ELSE NULL END
+       WHERE id = $1`,
+      [id, secret, Boolean(enabled)],
+    );
+  },
+
+  /** Stored bcrypt hash for the signed-in account (change password). */
+  async findPasswordHash(kind, id) {
+    const sql = {
+      superadmin: `SELECT "Password" AS hash FROM public."super_Admin" WHERE id = $1 LIMIT 1`,
+      company: `SELECT password_hash AS hash FROM public.companies WHERE id = $1 LIMIT 1`,
+      ca_user: `SELECT password_hash AS hash FROM public.ca_users WHERE id = $1 LIMIT 1`,
+      employee: `SELECT password_hash AS hash FROM public.ca_employees WHERE id = $1 LIMIT 1`,
+    }[kind];
+    if (!sql) return null;
+    const { rows } = await db.query(sql, [id]);
+    return rows[0] ? { hash: rows[0].hash || "" } : null;
   },
 
   async updateSuperAdminPassword(id, passwordHash) {

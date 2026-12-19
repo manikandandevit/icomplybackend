@@ -20,7 +20,7 @@ export const renderApprovalSuccessPage = (requisition) => {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Requisition Approved - iComply</title>
+  <title>Requisition Approved - iHRConnectz</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -187,7 +187,7 @@ export const renderApprovalSuccessPage = (requisition) => {
         </div>
       </div>
       <p class="message">
-        The job requisition has been marked as <strong>Approved</strong> in iComply. The hiring team has been notified.
+        The job requisition has been marked as <strong>Approved</strong> in iHRConnectz. The hiring team has been notified.
       </p>
     </div>
     <div class="footer">
@@ -207,7 +207,7 @@ export const renderAlreadyApprovedPage = (requisition) => {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Already Approved - iComply</title>
+  <title>Already Approved - iHRConnectz</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -286,7 +286,7 @@ export const renderApprovalRejectPage = (requisition) => {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Requisition Rejected - iComply</title>
+  <title>Requisition Rejected - iHRConnectz</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -351,7 +351,7 @@ export const renderApprovalErrorPage = (message) => {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Approval Error - iComply</title>
+  <title>Approval Error - iHRConnectz</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {

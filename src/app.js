@@ -5,6 +5,7 @@ import { config } from "./config/index.js";
 import { requestLogger } from "./core/middleware/requestLogger.js";
 import { errorHandler, notFoundHandler } from "./core/middleware/errorHandler.js";
 import { success } from "./core/utils/response.js";
+import { rememberPublicUrls } from "./core/utils/publicUrls.js";
 
 
 import { loginRouter } from "./modules/Login/index.js";
@@ -39,9 +40,19 @@ import { caOffboardingRouter } from "./modules/CAOffboarding/index.js";
 import { caSeparationRouter } from "./modules/CASeparation/index.js";
 import { hirePilotRouter } from "./modules/HirePilot/index.js";
 import { caNotificationsRouter } from "./modules/CANotifications/index.js";
+import { caDashboardRouter } from "./modules/CADashboard/index.js";
+import { caFilingDocumentsRouter } from "./modules/CAFilingDocuments/index.js";
+import { caAdditionalFieldsRouter } from "./modules/CAAdditionalFields/index.js";
+import { caAuditLogsRouter } from "./modules/CAAuditLogs/index.js";
+import { caLeaveEntitlementsRouter } from "./modules/CALeaveEntitlements/index.js";
+import { auditTrail } from "./core/audit/auditLog.js";
+import { aiChatRouter } from "./modules/AiChat/index.js";
+import { companyAgentsRouter } from "./modules/CompanyAgents/index.js";
 
 export const createApp = () => {
   const app = express();
+  // Behind nginx: use the client's real IP (X-Forwarded-For) so rate limits count per user, not for everyone.
+  app.set("trust proxy", 1);
 
   app.disable("x-powered-by");
   app.use(
@@ -55,13 +66,21 @@ export const createApp = () => {
       credentials: true,
     })
   );
-  app.use(express.json({ limit: "50mb" }));
+  app.use(
+    express.json({
+      limit: "50mb",
+    })
+  );
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   app.use(requestLogger);
+  // Public host / web origin for links in emails (offer accept, task links …), never localhost on a live server.
+  app.use(rememberPublicUrls);
+  // Audit Log: records successful create / update / delete calls of company users (after the response).
+  app.use(auditTrail);
 
   app.get("/api/health", (_req, res) => {
     return success(res, {
-      message: "iComply API is healthy",
+      message: "iHRConnectz API is healthy",
       data: { service: "icomply-backend", env: config.env },
     });
   });
@@ -89,6 +108,13 @@ export const createApp = () => {
   app.use("/api/ca-interviews", caInterviewsRouter);
   app.use("/api/ca-offers", caOffersRouter);
   app.use("/api/ca-notifications", caNotificationsRouter);
+  app.use("/api/ca-dashboard", caDashboardRouter);
+  app.use("/api/ca-filing-documents", caFilingDocumentsRouter);
+  app.use("/api/ca-additional-fields", caAdditionalFieldsRouter);
+  app.use("/api/ca-audit-logs", caAuditLogsRouter);
+  app.use("/api/ca-leave-entitlements", caLeaveEntitlementsRouter);
+  app.use("/api/ai-chat", aiChatRouter);
+  app.use("/api/company-agents", companyAgentsRouter);
   app.use("/api/ca-onboarding", caOnboardingRouter);
   app.use("/api/ca-ecr-slabs", caEcrSlabsRouter);
   app.use("/api/ca-offboarding", caOffboardingRouter);

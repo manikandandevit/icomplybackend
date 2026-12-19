@@ -17,8 +17,9 @@ export const errorHandler = (err, req, res, _next) => {
       ? "An unexpected error occurred"
       : err.message || "An unexpected error occurred";
 
-  if (config.env !== "production" && status >= 500) {
-    console.error("[ErrorHandler]", err);
+  // Always log server errors (the user only sees "An unexpected error occurred" in production).
+  if (status >= 500) {
+    console.error("[ErrorHandler]", req.method, req.originalUrl, err);
   }
 
   return fail(res, { status, message, code });

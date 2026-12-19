@@ -4,9 +4,11 @@ import jwt from "jsonwebtoken";
 import { config } from "../../config/index.js";
 import { AppError } from "../../core/errors/AppError.js";
 import { sendMail } from "../../core/mail/mailer.js";
+import { envFrontendUrl, frontendUrl, isLocalUrl } from "../../core/utils/publicUrls.js";
 import { FREE_TRIAL_DAYS, isCompanyExpired } from "../Companies/companies.constants.js";
 import { loginRepository } from "./login.repository.js";
 import { caUsersRepository } from "../CAUsers/caUsers.repository.js";
+import { superAdminImageUrl } from "./login.storage.js";
 
 const COMPANY_ROLE = "CompanyAdmin";
 const EMPLOYEE_ROLE = "EmployeeAdmin";
@@ -21,7 +23,7 @@ const toPublicSuperAdmin = (row) => ({
   name: row.User_Name,
   email: row.Email,
   role: row.Role,
-  imageUrl: row.Image_Url ?? null,
+  imageUrl: superAdminImageUrl(row.id, row.Image_Url),
 });
 
 const toPublicCompanyAdmin = (row) => ({
@@ -134,6 +136,7 @@ export const loginService = {
       superAdmin = await loginRepository.findSuperAdminByEmail(email);
     } catch (err) {
       if (err instanceof AppError) throw err;
+      console.error("[login] lookup failed:", err?.message || err);
       throw new AppError("Unable to sign in", 500, "LOGIN_UNAVAILABLE");
     }
 
@@ -150,6 +153,7 @@ export const loginService = {
       company = await loginRepository.findCompanyByEmail(email);
     } catch (err) {
       if (err instanceof AppError) throw err;
+      console.error("[login] lookup failed:", err?.message || err);
       throw new AppError("Unable to sign in", 500, "LOGIN_UNAVAILABLE");
     }
 
@@ -177,6 +181,7 @@ export const loginService = {
       caUser = await caUsersRepository.findAuthByEmail(email);
     } catch (err) {
       if (err instanceof AppError) throw err;
+      console.error("[login] lookup failed:", err?.message || err);
       throw new AppError("Unable to sign in", 500, "LOGIN_UNAVAILABLE");
     }
 
@@ -220,6 +225,7 @@ export const loginService = {
       employee = await loginRepository.findEmployeeByEmail(email);
     } catch (err) {
       if (err instanceof AppError) throw err;
+      console.error("[login] lookup failed:", err?.message || err);
       throw new AppError("Unable to sign in", 500, "LOGIN_UNAVAILABLE");
     }
 
@@ -411,6 +417,59 @@ export const loginService = {
     );
   },
 
+  /**
+   * Account Security → Reset Password (any signed-in user).
+   * Checks the current password, then saves the new one (bcrypt) in that user's own table.
+   */
+  async changePassword(userPayload, { currentPassword, newPassword }) {
+    const sub = String(userPayload?.sub ?? "");
+    const type = String(userPayload?.type ?? "");
+    let kind;
+    let id;
+    if (type === "employee" || sub.startsWith("employee:")) {
+      kind = "employee";
+      id = String(userPayload?.employeeId || sub.replace(/^employee:/, ""));
+    } else if (type === "ca_user" || sub.startsWith("causer:") || sub.startsWith("ca_user:")) {
+      kind = "ca_user";
+      id = String(userPayload?.caUserId || sub.replace(/^(causer:|ca_user:)/, ""));
+    } else if (type === "company" || sub.startsWith("company:")) {
+      kind = "company";
+      id = String(userPayload?.companyId || sub.replace(/^company:/, ""));
+    } else if (!type && sub) {
+      kind = "superadmin";
+      id = sub;
+    }
+    if (!kind || !id) {
+      throw new AppError("Unable to identify your account", 401, "UNAUTHORIZED");
+    }
+
+    const current = String(currentPassword ?? "");
+    const next = String(newPassword ?? "");
+    if (next.length < 6) {
+      throw new AppError("New password must be at least 6 characters", 422, "VALIDATION_ERROR");
+    }
+
+    const account = await loginRepository.findPasswordHash(kind, id);
+    if (!account) {
+      throw new AppError("Account not found", 404, "USER_NOT_FOUND");
+    }
+    const matches = account.hash ? await bcrypt.compare(current, account.hash) : false;
+    if (!matches) {
+      throw new AppError("Current password is incorrect", 422, "INVALID_CURRENT_PASSWORD");
+    }
+    if (await bcrypt.compare(next, account.hash)) {
+      throw new AppError("New password must be different from the current password", 422, "VALIDATION_ERROR");
+    }
+
+    const passwordHash = await bcrypt.hash(next, 10);
+    if (kind === "superadmin") await loginRepository.updateSuperAdminPassword(id, passwordHash);
+    else if (kind === "company") await loginRepository.updateCompanyPassword(id, passwordHash);
+    else if (kind === "ca_user") await loginRepository.updateCAUserPassword(id, passwordHash);
+    else await loginRepository.updateEmployeePassword(id, passwordHash);
+
+    return { updated: true };
+  },
+
   async requestPasswordReset({ email, origin }) {
     const targetEmail = String(email || "").trim().toLowerCase();
     if (!targetEmail) {
@@ -484,32 +543,25 @@ export const loginService = {
       { expiresIn: "1h" }
     );
 
-    let clientOrigin = origin ? String(origin).trim().replace(/\/$/, "") : "";
-    if (!clientOrigin) {
-      if (process.env.FRONTEND_URL) {
-        clientOrigin = process.env.FRONTEND_URL.trim().replace(/\/$/, "");
-      } else if (config.env === "production") {
-        const liveOrigin = (config.clientOrigins || []).find((o) => o && !o.includes("localhost"));
-        clientOrigin = liveOrigin ? liveOrigin.replace(/\/$/, "") : "https://icomplyone.com";
-      } else {
-        clientOrigin = (config.clientOrigins[0] || "http://localhost:5173").replace(/\/$/, "");
-      }
-    }
+    const rawOrigin = origin ? String(origin).trim().replace(/\/$/, "") : "";
+    // .env FRONTEND_URL first; otherwise the page the request came from; otherwise the default.
+    const clientOrigin = envFrontendUrl() || (rawOrigin && !isLocalUrl(rawOrigin) ? rawOrigin : frontendUrl());
 
     const resetUrl = `${clientOrigin}/reset-password?token=${encodeURIComponent(resetToken)}`;
 
-    await sendMail({
+    // SMTP failure: say so instead of "An unexpected error occurred".
+    const sent = await sendMail({
       to: targetEmail,
-      subject: "Reset Your iComply Password",
+      subject: "Reset Your iHRConnectz Password",
       html: `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 32px 24px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
           <div style="margin-bottom: 24px;">
-            <span style="font-size: 22px; font-weight: 700; color: #0c2340; letter-spacing: -0.5px;">iComply</span>
+            <span style="font-size: 22px; font-weight: 700; color: #0c2340; letter-spacing: -0.5px;">iHRConnectz</span>
           </div>
           <h2 style="color: #0c2340; font-size: 20px; font-weight: 700; margin: 0 0 12px 0;">Reset Your Password</h2>
           <p style="color: #475569; font-size: 14px; line-height: 1.6; margin: 0 0 20px 0;">
             Hello ${userName},<br/>
-            We received a request to reset the password for your iComply account (${targetEmail}). Click the button below to choose a new password:
+            We received a request to reset the password for your iHRConnectz account (${targetEmail}). Click the button below to choose a new password:
           </p>
           <div style="margin: 28px 0;">
             <a href="${resetUrl}" style="background-color: #0c2340; color: #ffffff; padding: 12px 28px; font-size: 14px; font-weight: 600; text-decoration: none; border-radius: 8px; display: inline-block;">
@@ -526,8 +578,15 @@ export const loginService = {
           </p>
         </div>
       `,
-      text: `Hello ${userName},\n\nReset your iComply password by clicking the link below:\n${resetUrl}\n\nThis link expires in 1 hour.`,
+      text: `Hello ${userName},\n\nReset your iHRConnectz password by clicking the link below:\n${resetUrl}\n\nThis link expires in 1 hour.`,
+    }).catch((error) => {
+      console.error("[forgot-password] email failed:", error?.message || error);
+      throw new AppError("Unable to send the reset email right now. Please try again later.", 502, "EMAIL_FAILED");
     });
+    if (!sent) {
+      console.error("[forgot-password] SMTP is not configured");
+      throw new AppError("Email is not set up yet. Please contact your administrator.", 503, "EMAIL_NOT_CONFIGURED");
+    }
 
     return {
       message: "Password reset link has been sent to your email address.",

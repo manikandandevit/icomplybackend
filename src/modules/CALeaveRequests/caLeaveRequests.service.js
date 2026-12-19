@@ -11,6 +11,7 @@ import { caLeaveRequestsRepository } from "./caLeaveRequests.repository.js";
 import { leaveCalendarFor } from "./leaveCalendar.js";
 import { caLeaveYearBalancesService } from "../CALeaveYearBalances/caLeaveYearBalances.service.js";
 import { caFcmService } from "../CANotifications/caFcm.service.js";
+import { caLeaveEntitlementsRepository } from "../CALeaveEntitlements/caLeaveEntitlements.repository.js";
 
 const leaveTypeName = (item) => {
   const name = item?.values?.name || "Leave";
@@ -147,6 +148,12 @@ export const caLeaveRequestsService = {
       throw new AppError("Selected leave type is not applicable to this establishment", 422, "LEAVE_TYPE_ESTABLISHMENT_MISMATCH");
     }
 
+    // Employee Master → Leave Management: only the employee's Common / Level leaves.
+    const isEntitled = await caLeaveEntitlementsRepository.allowedChecker(companyId);
+    if (!isEntitled(employee, leaveType.id)) {
+      throw new AppError("This leave type is not in the employee's leave entitlement", 422, "LEAVE_NOT_ENTITLED");
+    }
+
     const calendar = await leaveCalendarFor(companyId, employee, establishment);
     next.session = normalizeSession(next.session);
 
@@ -243,7 +250,7 @@ export const caLeaveRequestsService = {
       const otherSandwichBalances = [];
       for (const lt of allLeaveTypes) {
         const isSand = String(lt.values?.sandwich || "no").toLowerCase() === "yes";
-        if (isSand && String(lt.id) !== String(leaveType.id)) {
+        if (isSand && String(lt.id) !== String(leaveType.id) && isEntitled(employee, lt.id)) {
           const ent = await caLeaveYearBalancesService.entitledFor(companyId, employee, lt, year);
           const u = await caLeaveRequestsRepository.usedDays(companyId, employee.id, lt.id, year);
           otherSandwichBalances.push({
@@ -336,17 +343,28 @@ export const caLeaveRequestsService = {
 
     const year = Number(String(request.startDate).slice(0, 4)) || new Date().getFullYear();
     const entitled = await caLeaveYearBalancesService.entitledFor(companyId, employee, leaveType, year);
-    const used = await caLeaveRequestsRepository.usedDays(
-      companyId,
-      employee.id,
-      leaveType.id,
-      year,
-      ["Approved"],
-    );
+    // Approved requests + Pending requests applied before this one (first applied gets priority).
+    const used = await caLeaveRequestsRepository.usedDaysBefore(companyId, employee.id, leaveType.id, year, request.id);
     const remaining = Math.max(entitled - used, 0);
-    const isSandwich = Boolean(request.isSandwich);
-    const paidNeeded = Number(request.paidDays) || Number(request.days) || 0;
-    if (!isSandwich && request.days > remaining) {
+    const totalDays = Number(request.days) || 0;
+    const paidNeeded = request.paidDays != null ? Number(request.paidDays) || 0 : totalDays;
+    const sandwichEnabled = String(leaveType?.values?.sandwich || "no").toLowerCase() === "yes";
+    // Requests that took days from other leave types keep their saved split
+    // (a deduction from the request's own leave type doesn't count).
+    const crossType =
+      Array.isArray(request.sandwichDetails?.deductions) &&
+      request.sandwichDetails.deductions.some((d) => String(d?.leaveTypeId) !== String(request.leaveTypeId));
+
+    if (sandwichEnabled && !crossType) {
+      // Re-split with today's balance: paid days first, the rest LOP. A balance freed since the
+      // request was made (e.g. another request rejected) turns LOP back into paid days.
+      const paid = Math.min(remaining, totalDays);
+      const lop = Math.max(totalDays - paid, 0);
+      if (paid !== paidNeeded || lop !== (Number(request.lopDays) || 0)) {
+        await caLeaveRequestsRepository.updatePaidLop(request.id, companyId, paid, lop);
+      }
+    } else if (!sandwichEnabled && paidNeeded > remaining) {
+      // Paid days (not the LOP part) must fit in the balance.
       throw new AppError(`Only ${remaining} days available`, 422, "LEAVE_BALANCE_EXCEEDED");
     }
 

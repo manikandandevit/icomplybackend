@@ -1,3 +1,4 @@
+import { backendUrl } from "../../core/utils/publicUrls.js";
 import jwt from "jsonwebtoken";
 import { config } from "../../config/index.js";
 import { caOffersRepository } from "./caOffers.repository.js";
@@ -8,6 +9,7 @@ import { generateOfferPdfBuffer } from "./caOffers.pdf.js";
 import { sendMail } from "../../core/mail/mailer.js";
 import { AppError } from "../../core/errors/AppError.js";
 import { db } from "../../core/db/pool.js";
+import { offloadCandidateDocuments } from "../../core/storage/candidateDocuments.js";
 import {
   sendApproverOfferReviewRequest,
   sendHiringManagerReleaseOfferRequest,
@@ -497,7 +499,7 @@ export const caOffersService = {
         [companyId]
       );
       const company = companyRows[0] || {};
-      const companyName = company.trade_name || company.legal_name || "iComply";
+      const companyName = company.trade_name || company.legal_name || "iHRConnectz";
 
       // Generate candidate response token (valid for 30 days)
       const candidateToken = jwt.sign(
@@ -512,7 +514,7 @@ export const caOffersService = {
         { expiresIn: "30d" }
       );
 
-      const backendBaseUrl = process.env.BACKEND_URL || (process.env.APP_URL ? `${process.env.APP_URL.replace(/:\d+$/, "")}:${config.port}` : `http://localhost:${config.port}`);
+      const backendBaseUrl = backendUrl();
       const acceptUrl = `${backendBaseUrl}/api/ca-offers/candidate-accept?token=${encodeURIComponent(candidateToken)}`;
       const rejectUrl = `${backendBaseUrl}/api/ca-offers/candidate-reject?token=${encodeURIComponent(candidateToken)}`;
       const pdfUrl = `${backendBaseUrl}/api/ca-offers/candidate-pdf?token=${encodeURIComponent(candidateToken)}`;
@@ -791,7 +793,8 @@ export const caOffersService = {
   },
 
   async updateDocuments(id, companyId, documents) {
-    return caOffersRepository.updateDocuments(id, companyId, documents);
+    const uploaded = await offloadCandidateDocuments(documents, id);
+    return caOffersRepository.updateDocuments(id, companyId, uploaded);
   },
 
   async publicApprove(token) {

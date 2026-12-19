@@ -55,6 +55,30 @@ const parseRowId = (id) => {
 export const caAttendanceRepository = {
   /** Shift timings of one employee (employee details first, then the shift master).
    *  No default: null times mean "no shift assigned". */
+  /** True when the employee has an approved leave (full or half day) on this date. */
+  async hasApprovedLeaveOn(companyId, employeeId, date) {
+    const cid = parseRowId(companyId);
+    const eid = parseRowId(employeeId);
+    if (!cid || !eid || !/^\d{4}-\d{2}-\d{2}$/.test(String(date || ""))) return false;
+    try {
+      const { rows } = await db.query(
+        `SELECT 1 FROM public.ca_leave_requests
+         WHERE created_by_company_id = $1 AND employee_id = $2 AND status = 'Approved'
+           AND (
+             (jsonb_typeof(leave_dates) = 'array' AND jsonb_array_length(leave_dates) > 0
+               AND EXISTS (SELECT 1 FROM jsonb_array_elements(leave_dates) x WHERE x->>'date' = $3))
+             OR ((leave_dates IS NULL OR jsonb_typeof(leave_dates) <> 'array' OR jsonb_array_length(leave_dates) = 0)
+               AND $3::date BETWEEN start_date AND end_date)
+           )
+         LIMIT 1`,
+        [cid, eid, date]
+      );
+      return rows.length > 0;
+    } catch {
+      return false;
+    }
+  },
+
   async shiftForEmployee(companyId, employeeId) {
     await ensureTable();
     const cid = parseRowId(companyId);
@@ -87,9 +111,16 @@ export const caAttendanceRepository = {
     let employeeId = null;
     let departmentId = null;
     let scope = "all";
+    let date = null;
+    let from = null;
+    let to = null;
 
     if (filterOrEmployeeId && typeof filterOrEmployeeId === "object") {
       scope = filterOrEmployeeId.scope || "all";
+      const isoOrNull = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : null);
+      date = isoOrNull(filterOrEmployeeId.date);
+      from = isoOrNull(filterOrEmployeeId.from);
+      to = isoOrNull(filterOrEmployeeId.to);
       employeeId = filterOrEmployeeId.employeeId;
       departmentId = filterOrEmployeeId.departmentId;
     } else if (filterOrEmployeeId != null) {
@@ -110,9 +141,25 @@ export const caAttendanceRepository = {
     if (scope === "self" && empId) {
       sql += " AND (a.employee_id = $2 OR NULLIF(TRIM(COALESCE(e.details->>'reportingToId', e.details->>'reporting_to_id', '')), '') = $2::text)";
       params.push(empId);
+    } else if (empId) {
+      params.push(empId);
+      sql += ` AND a.employee_id = $${params.length}`;
     } else if (scope === "department" && deptId) {
-      sql += " AND e.department_id = $2";
       params.push(deptId);
+      sql += ` AND e.department_id = $${params.length}`;
+    }
+
+    if (date) {
+      params.push(date);
+      sql += ` AND a.date = $${params.length}::date`;
+    }
+    if (from) {
+      params.push(from);
+      sql += ` AND a.date >= $${params.length}::date`;
+    }
+    if (to) {
+      params.push(to);
+      sql += ` AND a.date <= $${params.length}::date`;
     }
 
     sql += " ORDER BY a.date DESC, a.id DESC";

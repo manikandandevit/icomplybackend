@@ -1,6 +1,13 @@
 import { AppError } from "../../core/errors/AppError.js";
 import { db } from "../../core/db/pool.js";
-import { countSessionDays, remainingLeaveSlices, SESSION_FULL, normalizeSession } from "../../core/leave/workingDays.js";
+import {
+  addDaysIso,
+  countSessionDays,
+  normalizeSession,
+  remainingLeaveSlices,
+  SESSION_FULL,
+  SESSION_SECOND_HALF,
+} from "../../core/leave/workingDays.js";
 import { notifyLeaveStatus, notifyLeaveSubmitted } from "../../core/mail/leaveMail.js";
 import { caEmployeesRepository } from "../CAEmployees/caEmployees.repository.js";
 import { caLeaveRequestsRepository } from "../CALeaveRequests/caLeaveRequests.repository.js";
@@ -24,8 +31,28 @@ import {
 
 export { leaveActorFromReq };
 
+/**
+ * A leave's paid days sit on its first dates and LOP on its last dates. For a piece of the
+ * leave that starts `before` days into it and has `units` days, how much of it is LOP.
+ */
+const lopInPiece = (before, units, totalUnits, lopTotal) => {
+  const paidLimit = Math.max(0, totalUnits - lopTotal);
+  return Math.min(Math.max(before + units - Math.max(paidLimit, before), 0), units);
+};
+const round2 = (n) => Math.round(n * 100) / 100;
+
 const applyApprovedRevoke = async (companyId, leave, revoke, reviewedByName, calendar) => {
   const slices = remainingLeaveSlices(leave, revoke, calendar);
+  // Keep the leave's LOP on the slices that hold its last dates.
+  const lopTotal = Number(leave.lopDays) || 0;
+  const leaveUnits = countSessionDays(leave.startDate, leave.endDate, leave.session, calendar);
+  const lopOf = (slice) => {
+    if (!lopTotal) return 0;
+    const before =
+      (slice.startDate > leave.startDate ? countSessionDays(leave.startDate, addDaysIso(slice.startDate, -1), SESSION_FULL, calendar) : 0) +
+      (normalizeSession(slice.session) === SESSION_SECOND_HALF ? 0.5 : 0);
+    return round2(lopInPiece(before, slice.days, leaveUnits, lopTotal));
+  };
   const client = await db.connect();
   try {
     await client.query("BEGIN");
@@ -50,6 +77,7 @@ const applyApprovedRevoke = async (companyId, leave, revoke, reviewedByName, cal
           days: first.days,
           session: first.session,
           status: "Approved",
+          lopDays: lopOf(first),
         },
         client,
       );
@@ -57,7 +85,7 @@ const applyApprovedRevoke = async (companyId, leave, revoke, reviewedByName, cal
         throw new AppError("Unable to update remaining leave", 500, "LEAVE_REVOKE_FAILED");
       }
       for (const extra of slices.slice(1)) {
-        const copied = await caLeaveRequestsRepository.insertApprovedCopy(companyId, leave, extra, client);
+        const copied = await caLeaveRequestsRepository.insertApprovedCopy(companyId, leave, { ...extra, lopDays: lopOf(extra) }, client);
         if (!copied) {
           throw new AppError("Unable to split remaining leave", 500, "LEAVE_REVOKE_FAILED");
         }
@@ -105,6 +133,20 @@ const applyApprovedDateRevoke = async (companyId, leave, revoke, reviewedByName,
       }
     } else {
       const sandwichDays = leave.isSandwich ? bridgedOffDays(remaining, calendar).length : 0;
+      // LOP stays on the leave's last dates: count the LOP that falls on the dates left.
+      const lopTotal = Number(leave.lopDays) || 0;
+      const original = [...leaveDatesOf(leave)].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      const originalUnits = totalUnits(original);
+      const lopLeft = lopTotal
+        ? round2(
+            remaining.reduce((sum, line) => {
+              const before =
+                totalUnits(original.filter((o) => o.date < line.date)) +
+                (normalizeSession(line.session) === SESSION_SECOND_HALF ? 0.5 : 0);
+              return sum + lopInPiece(before, totalUnits([line]), originalUnits, lopTotal);
+            }, 0),
+          )
+        : 0;
       const updatedLeave = await caLeaveRequestsRepository.updateRange(
         leave.id,
         companyId,
@@ -115,6 +157,7 @@ const applyApprovedDateRevoke = async (companyId, leave, revoke, reviewedByName,
           session: SESSION_FULL,
           status: "Approved",
           leaveDates: remaining,
+          lopDays: lopLeft,
         },
         client,
       );

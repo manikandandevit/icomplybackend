@@ -26,7 +26,8 @@ export const caPayrollRunsRepository = {
     await ensureTable();
     const { rows } = await db.query(
       `SELECT * FROM public.ca_payroll_runs
-       WHERE created_by_company_id = $1 AND establishment_id = $2 AND run_month = $3 AND run_year = $4 LIMIT 1`,
+       WHERE created_by_company_id = $1 AND establishment_id = $2 AND run_month = $3 AND run_year = $4
+       ORDER BY id DESC LIMIT 1`,
       [companyId, establishmentId, month, year]
     );
     return rows[0] ? mapPayrollRun(rows[0]) : null;
@@ -56,7 +57,7 @@ export const caPayrollRunsRepository = {
   async upsertRun(companyId, establishmentId, establishmentName, month, year, runBy = "Company Admin") {
     await ensureTable();
     await db.query(`ALTER TABLE public.ca_payroll_runs ADD COLUMN IF NOT EXISTS run_by TEXT`);
-    // Delete existing run for same establishment+month+year and recreate
+    // Delete existing run for same establishment + month + year and recreate
     const existing = await this.getRun(companyId, establishmentId, month, year);
     if (existing) {
       await db.query(`DELETE FROM public.ca_payslips WHERE run_id = $1`, [existing.id]);
@@ -139,60 +140,4 @@ export const caPayrollRunsRepository = {
     );
     return rows[0] ? mapEmployeePayslip(rows[0]) : null;
   },
-
-  async getPendingLeaves(companyId, establishmentId, month, year) {
-    // This expects month as 'January', 'February' etc.
-    const monthNum = new Date(Date.parse(month + " 1, " + year)).getMonth() + 1;
-    const startStr = `${year}-${monthNum.toString().padStart(2, '0')}-01`;
-    const lastDay = new Date(year, monthNum, 0).getDate();
-    const endStr = `${year}-${monthNum.toString().padStart(2, '0')}-${lastDay}`;
-
-    const { rows } = await db.query(
-      `SELECT COUNT(*) as pending_count FROM public.ca_leave_requests
-       WHERE created_by_company_id = $1 AND establishment_id = $2
-         AND status = 'Pending'
-         AND (
-           (start_date >= $3 AND start_date <= $4) OR
-           (end_date >= $3 AND end_date <= $4) OR
-           (start_date <= $3 AND end_date >= $4)
-         )`,
-      [companyId, establishmentId, startStr, endStr]
-    );
-    return Number(rows[0]?.pending_count) || 0;
-  },
-
-  async getPendingOT(companyId, establishmentId, month, year) {
-    const monthNum = new Date(Date.parse(month + " 1, " + year)).getMonth() + 1;
-    const startStr = `${year}-${monthNum.toString().padStart(2, '0')}-01`;
-    const lastDay = new Date(year, monthNum, 0).getDate();
-    const endStr = `${year}-${monthNum.toString().padStart(2, '0')}-${lastDay}`;
-
-    const { rows } = await db.query(
-      `SELECT COUNT(*) as pending_count FROM public.ca_ot_requests
-       WHERE created_by_company_id = $1 AND establishment_id = $2
-         AND status = 'Pending'
-         AND date >= $3 AND date <= $4`,
-      [companyId, establishmentId, startStr, endStr]
-    );
-    return Number(rows[0]?.pending_count) || 0;
-  },
-
-  async getEmployeesForPayroll(companyId, establishmentId, month, year) {
-    const monthNum = new Date(Date.parse(month + " 1, " + year)).getMonth() + 1;
-    const startStr = `${year}-${monthNum.toString().padStart(2, '0')}-01`;
-    const lastDay = new Date(year, monthNum, 0).getDate();
-    const endStr = `${year}-${monthNum.toString().padStart(2, '0')}-${lastDay}`;
-
-    const { rows } = await db.query(
-      `SELECT e.id, e.name as first_name, '' as last_name, e.employment_type_name as employee_type, e.join_date as joined_date, e.ctc as base_salary, e.status, e.employee_code as "employeeCode", e.email,
-       COALESCE((
-         SELECT SUM(COALESCE(NULLIF(ot_hours, '')::numeric, hours, 0)) FROM public.ca_ot_requests
-         WHERE employee_id = e.id AND status = 'Approved' AND date >= $3 AND date <= $4
-       ), 0) as ot_hours
-       FROM public.ca_employees e
-       WHERE e.created_by_company_id = $1 AND e.establishment_id = $2 AND e.status = 'Active'`,
-      [companyId, establishmentId, startStr, endStr]
-    );
-    return rows;
-  }
 };

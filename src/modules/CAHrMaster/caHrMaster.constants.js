@@ -82,6 +82,8 @@ ALTER TABLE public.ca_hr_masters ADD COLUMN IF NOT EXISTS carry_forward_max TEXT
 ALTER TABLE public.ca_hr_masters ADD COLUMN IF NOT EXISTS sandwich TEXT DEFAULT 'no';
 ALTER TABLE public.ca_hr_masters ADD COLUMN IF NOT EXISTS prorate TEXT DEFAULT 'yes';
 ALTER TABLE public.ca_hr_masters ADD COLUMN IF NOT EXISTS experience TEXT;
+ALTER TABLE public.ca_hr_masters ADD COLUMN IF NOT EXISTS owner_employee_id INTEGER;
+ALTER TABLE public.ca_hr_masters ADD COLUMN IF NOT EXISTS extra_year INTEGER;
 `;
 
 export const caHrMastersBackfillSql = `
@@ -178,25 +180,30 @@ DROP INDEX IF EXISTS uq_ca_hr_masters_company_type_code;
 DROP INDEX IF EXISTS uq_ca_hr_masters_company_type_country_related_name;
 DROP INDEX IF EXISTS uq_ca_hr_masters_company_type_country_code;
 
-CREATE UNIQUE INDEX IF NOT EXISTS uq_ca_hr_masters_company_type_est_country_related_name
+-- Employee Extra Leaves (owner_employee_id) are unique per employee, apart from the Masters.
+DROP INDEX IF EXISTS uq_ca_hr_masters_company_type_est_country_related_name;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_ca_hr_masters_company_type_est_country_related_owner_name
   ON public.ca_hr_masters (
     created_by_company_id,
     master_type,
     COALESCE(establishment_id, 0),
     COALESCE(country_id, 'all'),
     COALESCE(related_id, 0),
+    COALESCE(owner_employee_id, 0),
     lower(name)
   );
 
 DROP INDEX IF EXISTS uq_ca_hr_masters_company_type_country_code;
 DROP INDEX IF EXISTS uq_ca_hr_masters_company_type_est_country_code;
 
-CREATE UNIQUE INDEX IF NOT EXISTS uq_ca_hr_masters_company_type_est_country_code
+CREATE UNIQUE INDEX IF NOT EXISTS uq_ca_hr_masters_company_type_est_country_owner_code
   ON public.ca_hr_masters (
     created_by_company_id,
     master_type,
     COALESCE(establishment_id, 0),
     COALESCE(country_id, 'all'),
+    COALESCE(owner_employee_id, 0),
     lower(code)
   )
   WHERE code IS NOT NULL AND btrim(code) <> '';
@@ -246,6 +253,9 @@ export const mapCAHrMaster = (row) => {
     values.sandwich = String(row.sandwich || "no").trim().toLowerCase() === "yes" ? "yes" : "no";
     values.prorate = String(row.prorate || "yes").trim().toLowerCase() === "no" ? "no" : "yes";
     values.experience = row.experience || "";
+    // Employee Extra Leave: only for this employee, only for this year.
+    values.ownerEmployeeId = row.owner_employee_id != null ? String(row.owner_employee_id) : "";
+    values.extraYear = row.extra_year != null ? String(row.extra_year) : "";
   }
 
   return {

@@ -39,7 +39,12 @@ export const caHrMasterController = {
       return;
     }
 
-    const items = await caHrMasterService.list(req.companyId, masterType);
+    const all = await caHrMasterService.list(req.companyId, masterType);
+    // Employee Extra Leaves stay out of the Masters; leave screens ask for them with ?includeExtra=1.
+    const items =
+      masterType === "leave-types" && String(req.query?.includeExtra || "") !== "1"
+        ? all.filter((item) => !item.values?.ownerEmployeeId)
+        : all;
     const label = MASTER_LABELS[masterType];
 
     return success(res, {

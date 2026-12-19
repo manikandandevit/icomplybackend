@@ -233,7 +233,7 @@ export const caLeaveRequestsRepository = {
     }
     const { rows } = await db.query(
       `
-      SELECT COALESCE(SUM(days), 0) AS used
+      SELECT COALESCE(SUM(GREATEST(days - COALESCE(lop_days, 0), 0)), 0) AS used
       FROM public.ca_leave_requests
       WHERE created_by_company_id = $1
         AND employee_id = $2
@@ -265,7 +265,54 @@ export const caLeaveRequestsRepository = {
     return this.findById(rows[0].id, companyId, client);
   },
 
-  async updateRange(id, companyId, { startDate, endDate, days, status, session, leaveDates }, client) {
+  /**
+   * Days used before this request, for approve: every Approved request, plus Pending
+   * requests applied before it (first applied gets the balance first). Excludes the request itself.
+   */
+  async usedDaysBefore(companyId, employeeId, leaveTypeId, year, requestId) {
+    await ensureTable();
+    const cid = parseRowId(companyId);
+    const empId = parseRowId(employeeId);
+    const typeId = parseRowId(leaveTypeId);
+    const rid = parseRowId(requestId);
+    if (!cid || !empId || !typeId || !rid) return 0;
+    const { rows } = await db.query(
+      `
+      SELECT COALESCE(SUM(GREATEST(days - COALESCE(lop_days, 0), 0)), 0) AS used
+      FROM public.ca_leave_requests
+      WHERE created_by_company_id = $1
+        AND employee_id = $2
+        AND leave_type_id = $3
+        AND EXTRACT(YEAR FROM start_date) = $4
+        AND id <> $5
+        AND (status = 'Approved' OR (status = 'Pending' AND id < $5))
+      `,
+      [cid, empId, typeId, year, rid],
+    );
+    return Number(rows[0]?.used) || 0;
+  },
+
+  /** New paid / LOP split (re-checked against the balance on approve). */
+  async updatePaidLop(id, companyId, paidDays, lopDays, client) {
+    await ensureTable();
+    const rowId = parseRowId(id);
+    const cid = parseRowId(companyId);
+    if (!rowId || !cid) return;
+    await q(client).query(
+      `
+      UPDATE public.ca_leave_requests
+      SET paid_days = $3, lop_days = $4,
+          sandwich_details = CASE WHEN sandwich_details IS NULL THEN NULL
+                                  ELSE sandwich_details || jsonb_build_object('paidDays', $3::numeric, 'lopDays', $4::numeric) END,
+          updated_at = NOW()
+      WHERE id = $1 AND created_by_company_id = $2
+      `,
+      [rowId, cid, paidDays, lopDays],
+    );
+  },
+
+  /** lopDays (optional): the LOP left on this slice after a revoke; otherwise the old LOP capped at days. */
+  async updateRange(id, companyId, { startDate, endDate, days, status, session, leaveDates, lopDays = null }, client) {
     await ensureTable();
     const rowId = parseRowId(id);
     const cid = parseRowId(companyId);
@@ -276,18 +323,31 @@ export const caLeaveRequestsRepository = {
       SET start_date = $3, end_date = $4, days = $5, status = COALESCE($6, status),
           session = COALESCE($7, session),
           leave_dates = COALESCE($8::jsonb, leave_dates),
-          paid_days = CASE WHEN $8::jsonb IS NULL THEN paid_days ELSE GREATEST($5::numeric - COALESCE(lop_days, 0), 0) END,
+          -- Partial revoke: LOP can't be more than the days left; paid = days − LOP.
+          paid_days = GREATEST($5::numeric - LEAST(COALESCE($9::numeric, lop_days, 0), $5::numeric), 0),
+          lop_days = LEAST(COALESCE($9::numeric, lop_days, 0), $5::numeric),
           updated_at = NOW()
       WHERE id = $1 AND created_by_company_id = $2
       RETURNING id
       `,
-      [rowId, cid, startDate, endDate, days, status || null, session || null, leaveDates ? JSON.stringify(leaveDates) : null],
+      [
+        rowId,
+        cid,
+        startDate,
+        endDate,
+        days,
+        status || null,
+        session || null,
+        leaveDates ? JSON.stringify(leaveDates) : null,
+        lopDays == null ? null : Number(lopDays) || 0,
+      ],
     );
     if (!rows[0]) return null;
     return this.findById(rows[0].id, companyId, client);
   },
 
-  async insertApprovedCopy(companyId, source, { startDate, endDate, days, session }, client) {
+  /** lopDays: LOP on this slice (paid = days − LOP), so a split leave keeps its LOP. */
+  async insertApprovedCopy(companyId, source, { startDate, endDate, days, session, lopDays = 0 }, client) {
     await ensureTable();
     const cid = parseRowId(companyId);
     if (!cid || !source) return null;
@@ -296,9 +356,10 @@ export const caLeaveRequestsRepository = {
       INSERT INTO public.ca_leave_requests (
         establishment_id, establishment_name, employee_id, employee_name, employee_code,
         leave_type_id, leave_type_name, start_date, end_date, days, reason, status,
-        approver_name, reviewed_by_name, reporting_to_id, session, created_by_company_id
+        approver_name, reviewed_by_name, reporting_to_id, session, created_by_company_id,
+        paid_days, lop_days
       )
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'Approved',$12,$13,$14,$15,$16)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'Approved',$12,$13,$14,$15,$16,$17,$18)
       RETURNING id
       `,
       [
@@ -318,6 +379,8 @@ export const caLeaveRequestsRepository = {
         parseRowId(source.reportingToId),
         session || "full",
         cid,
+        Math.max(0, (Number(days) || 0) - Math.min(Number(lopDays) || 0, Number(days) || 0)),
+        Math.min(Number(lopDays) || 0, Number(days) || 0),
       ],
     );
     return this.findById(rows[0].id, companyId, client);

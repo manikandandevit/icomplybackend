@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import { config } from "../../config/index.js";
 import { AppError } from "../../core/errors/AppError.js";
+import { backendUrl, isLocalUrl } from "../../core/utils/publicUrls.js";
 import { caJobRequisitionsRepository } from "./caJobRequisitions.repository.js";
 import { sendRequisitionApprovalEmail } from "./caJobRequisitions.email.js";
 
@@ -68,7 +69,8 @@ export const caJobRequisitionsService = {
     );
 
     const scheme = protocol === "https" ? "https" : "http";
-    const backendBaseUrl = process.env.BACKEND_URL || (host ? `${scheme}://${host}` : `http://localhost:${config.port}`);
+    const reqHostUrl = host && !isLocalUrl(host) ? `${scheme}://${host}` : "";
+    const backendBaseUrl = (process.env.BACKEND_URL && !isLocalUrl(process.env.BACKEND_URL) ? process.env.BACKEND_URL : "") || reqHostUrl || backendUrl();
 
     const approveUrl = `${backendBaseUrl}/api/ca-job-requisitions/public-approve?token=${encodeURIComponent(approveToken)}`;
     const rejectUrl = `${backendBaseUrl}/api/ca-job-requisitions/public-reject?token=${encodeURIComponent(rejectToken)}`;

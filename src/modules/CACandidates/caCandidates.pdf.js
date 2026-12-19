@@ -33,7 +33,7 @@ export async function generateCandidatePdfBuffer(candidate) {
         margin: 40,
         info: {
           Title: `${candidate.name || "Candidate"} - Resume Profile`,
-          Author: "iComply Talent Acquisition",
+          Author: "iHRConnectz Talent Acquisition",
         },
       });
 
@@ -150,7 +150,7 @@ export async function generateCandidatePdfBuffer(candidate) {
       doc.rect(40, footerY - 10, doc.page.width - 80, 1).fill("#e2e8f0");
       doc.fillColor("#94a3b8").fontSize(9).font("Helvetica")
         .text(
-          `Generated automatically by iComply Recruitment Platform • ${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`,
+          `Generated automatically by iHRConnectz Recruitment Platform • ${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`,
           40,
           footerY,
           { align: "center", width: doc.page.width - 80 }

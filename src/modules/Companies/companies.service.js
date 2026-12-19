@@ -7,6 +7,7 @@ import { pricingRepository } from "../Pricing/pricing.repository.js";
 import { onboardRepository } from "../Onboard/onboard.repository.js";
 import { companiesRepository } from "./companies.repository.js";
 import { companiesStorage } from "./companies.storage.js";
+import { MAX_TRIAL_EXTENSION_DAYS } from "./companies.constants.js";
 
 const withBilling = async (payload) => {
   const country = await countryRepository.findById(payload.billingCountryId);
@@ -204,6 +205,26 @@ export const companiesService = {
       throw new AppError("Company not found", 404, "COMPANY_NOT_FOUND");
     }
 
+    return updated;
+  },
+
+  /** Super Admin: extend a free trial by N days from today. */
+  async extendTrial(id, days) {
+    const company = await companiesRepository.findById(id);
+    if (!company) {
+      throw new AppError("Company not found", 404, "COMPANY_NOT_FOUND");
+    }
+    if (company.plan === "Standard") {
+      throw new AppError("Only a free trial can be extended", 422, "NOT_FREE_TRIAL");
+    }
+    const count = Number(days);
+    if (!Number.isInteger(count) || count < 1 || count > MAX_TRIAL_EXTENSION_DAYS) {
+      throw new AppError(`Enter days between 1 and ${MAX_TRIAL_EXTENSION_DAYS}`, 422, "INVALID_DAYS");
+    }
+    const updated = await companiesRepository.extendTrial(id, count);
+    if (!updated) {
+      throw new AppError("Company not found", 404, "COMPANY_NOT_FOUND");
+    }
     return updated;
   },
 

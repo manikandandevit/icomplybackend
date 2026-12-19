@@ -200,6 +200,8 @@ export const caOtRequestsService = {
       status: "Approved",
       type: otTypeName,
       hours: payableHours,
+      // Payroll reads ot_hours first, so it must carry the approved (capped) hours too.
+      otHours: String(payableHours),
       workedOtHours: workedHours,
       reviewedByName: actor.name || "Company Admin",
       reviewedAt: new Date().toISOString(),

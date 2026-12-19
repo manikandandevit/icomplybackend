@@ -6,36 +6,6 @@ import { db } from "../../core/db/pool.js";
 import { caFcmService } from "../CANotifications/caFcm.service.js";
 
 export const caPayrollRunsController = {
-  async getPreChecks(req, res, next) {
-    try {
-      const { establishmentId, month, year } = req.query;
-      const data = await caPayrollRunsService.getPreChecks(req.companyId, establishmentId, month, year);
-      return success(res, { data, message: "Pre-checks fetched successfully" });
-    } catch (err) {
-      next(err);
-    }
-  },
-
-  async getPreview(req, res, next) {
-    try {
-      const { establishmentId, month, year } = req.query;
-      const data = await caPayrollRunsService.getPreview(req.companyId, establishmentId, month, year);
-      return success(res, { data, message: "Preview calculated successfully" });
-    } catch (err) {
-      next(err);
-    }
-  },
-
-  async runPayroll(req, res, next) {
-    try {
-      const payload = req.body;
-      const data = await caPayrollRunsService.runPayroll(req.companyId, payload);
-      return success(res, { data, message: "Payroll processed successfully" }, 201);
-    } catch (err) {
-      next(err);
-    }
-  },
-
   // NEW: Save payroll results from frontend calculation
   async saveRun(req, res, next) {
     try {
@@ -52,7 +22,10 @@ export const caPayrollRunsController = {
         throw new AppError("Missing required fields: establishmentId, month, year, payslips", 400);
       }
 
-      const runByName = runBy || req.user?.name || req.user?.email || "Company Admin";
+      // Who ran it: "Admin" for the company owner login, otherwise the employee / user's own name.
+      const runByName = req.isCompanyOwner
+        ? "Admin"
+        : req.actorName || req.user?.name || runBy || "Admin";
 
       // Upsert run (delete old if exists)
       const run = await caPayrollRunsRepository.upsertRun(
@@ -91,7 +64,9 @@ export const caPayrollRunsController = {
   async getRunHistory(req, res, next) {
     try {
       const { establishmentId, month, year } = req.query;
-      const data = await caPayrollRunsRepository.getRun(req.companyId, establishmentId, month, year);
+      const data = await caPayrollRunsRepository.getRun(
+        req.companyId, establishmentId, month, year
+      );
       if (!data) return success(res, { data: null, message: "No history found" });
 
       const payslips = await caPayrollRunsRepository.getPayslipsByRun(req.companyId, data.id);
@@ -198,6 +173,10 @@ export const caPayrollRunsController = {
            totalGrossPay: payslips.reduce((sum, p) => sum + Number(p.grossPay || 0), 0),
            totalDeductions: payslips.reduce((sum, p) => sum + Number(p.deductions || 0), 0),
            totalNetPay: payslips.reduce((sum, p) => sum + Number(p.netPay || 0), 0),
+           // Overtime cost of the month (OT pay saved on each payslip when payroll ran)
+           totalOtCost: Math.round(payslips.reduce((sum, p) => sum + Number(p.breakdown?.otPayAmount || 0), 0) * 100) / 100,
+           totalOtHours: Math.round(payslips.reduce((sum, p) => sum + Number(p.breakdown?.otHours || 0), 0) * 100) / 100,
+           otEmployeeCount: payslips.filter((p) => Number(p.breakdown?.otPayAmount || 0) > 0).length,
            totalEPF,
            totalEPS,
            totalEmployerEPF,

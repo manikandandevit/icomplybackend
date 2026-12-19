@@ -263,11 +263,11 @@ export const caOffboardingService = {
       assigneeEmail = `${(assigneeName || "assignee").toLowerCase().replace(/[^a-z0-9]/g, ".")}@icomply.com`;
     }
 
-    const subject = `[iComply Offboarding] New Clearance Task Assigned: ${taskTitle} for ${employeeName}`;
+    const subject = `[iHRConnectz Offboarding] New Clearance Task Assigned: ${taskTitle} for ${employeeName}`;
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background-color: #ffffff;">
         <div style="background-color: #081525; padding: 24px; text-align: left; border-bottom: 4px solid #f97316;">
-          <h1 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: bold; letter-spacing: -0.5px;">iComply Statutory & Offboarding</h1>
+          <h1 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: bold; letter-spacing: -0.5px;">iHRConnectz Statutory & Offboarding</h1>
           <p style="color: #94a3b8; margin: 4px 0 0 0; font-size: 13px;">Employee Offboarding Clearance Notification</p>
         </div>
         
@@ -315,11 +315,11 @@ export const caOffboardingService = {
             </table>
           </div>
 
-          <p style="font-size: 13px; color: #64748b;">Please login to your iComply Employee Self-Service (ESS) portal or Company Admin portal to sign off and mark this task complete.</p>
+          <p style="font-size: 13px; color: #64748b;">Please login to your iHRConnectz Employee Self-Service (ESS) portal or Company Admin portal to sign off and mark this task complete.</p>
         </div>
 
         <div style="background-color: #f1f5f9; padding: 16px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0;">
-          This is an automated notification from iComply Lifecycle & Offboarding Module.
+          This is an automated notification from iHRConnectz Lifecycle & Offboarding Module.
         </div>
       </div>
     `;
@@ -357,7 +357,7 @@ export const caOffboardingService = {
         }
 
         const taskCount = userTasks.length;
-        const subject = `[iComply Offboarding] You have ${taskCount} assigned exit clearance task${taskCount > 1 ? "s" : ""} - ${country}`;
+        const subject = `[iHRConnectz Offboarding] You have ${taskCount} assigned exit clearance task${taskCount > 1 ? "s" : ""} - ${country}`;
         const taskRows = userTasks.map(
           (t) => `
             <tr>
@@ -372,7 +372,7 @@ export const caOffboardingService = {
         const html = `
           <div style="font-family: Arial, sans-serif; max-width: 650px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background-color: #ffffff;">
             <div style="background-color: #081525; padding: 24px; text-align: left; border-bottom: 4px solid #f97316;">
-              <h1 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: bold; letter-spacing: -0.5px;">iComply Offboarding Tasks Summary</h1>
+              <h1 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: bold; letter-spacing: -0.5px;">iHRConnectz Offboarding Tasks Summary</h1>
               <p style="color: #94a3b8; margin: 4px 0 0 0; font-size: 13px;">Assigned Exit Clearance Action Items</p>
             </div>
             <div style="padding: 24px; color: #334155; line-height: 1.6;">
