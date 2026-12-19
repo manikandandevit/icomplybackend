@@ -16,7 +16,8 @@ import { config } from "../../config/index.js";
 
 const clean = (value) => String(value || "").trim().replace(/\/+$/, "").replace(/\/api$/i, "");
 export const isLocalUrl = (value) => /localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]/i.test(String(value || ""));
-const LIVE_FRONTEND_DEFAULT = "https://ihrconnectz.com";
+const LIVE_FRONTEND_DEFAULT = "https://icomplyone.com";
+const LIVE_BACKEND_DEFAULT = "https://icomplybackend-kp41.onrender.com";
 
 let seenOrigin = "";
 let seenApiBase = "";
@@ -59,9 +60,6 @@ export const frontendUrl = () => {
 export const backendUrl = () => {
   const fromEnv = clean(process.env.BACKEND_URL || process.env.API_URL || process.env.PUBLIC_API_URL);
   if (fromEnv && !isLocalUrl(fromEnv)) return fromEnv;
-  // No BACKEND_URL: the API is served on the same domain under /api (nginx), so use FRONTEND_URL.
-  const front = envFrontendUrl();
-  if (front) return front;
   if (seenApiBase) return seenApiBase;
-  return frontendUrl();
+  return LIVE_BACKEND_DEFAULT;
 };
